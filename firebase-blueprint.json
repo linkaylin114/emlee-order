@@ -1,0 +1,340 @@
+{
+  "entities": {
+    "Category": {
+      "title": "Category",
+      "description": "Product category shown on the storefront filter bar and managed in Admin.",
+      "type": "object",
+      "properties": {
+        "category_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_-]+$",
+          "description": "Unique category identifier matching document ID."
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "^[a-z0-9-]+$",
+          "description": "URL-safe category slug."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Display category name."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500,
+          "description": "Optional short description of the category."
+        },
+        "sort_order": {
+          "type": "integer",
+          "description": "Display ordering index (0 to 10000)."
+        },
+        "is_active": {
+          "type": "boolean",
+          "description": "Whether the category is visible on the public storefront."
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when category was created."
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when category was last updated."
+        }
+      },
+      "required": [
+        "category_id",
+        "slug",
+        "name",
+        "description",
+        "sort_order",
+        "is_active",
+        "created_at",
+        "updated_at"
+      ]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Confectionery or snack product assigned to a category with bounded gallery image URLs.",
+      "type": "object",
+      "properties": {
+        "product_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_-]+$",
+          "description": "Unique product identifier matching document ID."
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140,
+          "pattern": "^[a-z0-9-]+$",
+          "description": "URL-safe product slug."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180,
+          "description": "Product title."
+        },
+        "brand": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120,
+          "description": "Brand or maker name."
+        },
+        "category_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_-]+$",
+          "description": "Existing Category ID this product belongs to."
+        },
+        "collection_ids": {
+          "type": "array",
+          "description": "Bounded list (max 10) of curated collection IDs."
+        },
+        "short_description": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500,
+          "description": "Summary shown in product cards and detail headers."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 2000,
+          "description": "Detailed product description."
+        },
+        "origin": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120,
+          "description": "Product origin."
+        },
+        "shelf_life": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120,
+          "description": "Shelf life / expiry guidance."
+        },
+        "storage_note": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 300,
+          "description": "Storage instructions."
+        },
+        "badge_text": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 60,
+          "description": "Optional short highlight label."
+        },
+        "image_urls": {
+          "type": "array",
+          "description": "Bounded list (max 10) of product image URLs (index 0 is primary cover)."
+        },
+        "is_featured": {
+          "type": "boolean",
+          "description": "Whether highlighted in featured shelf."
+        },
+        "is_active": {
+          "type": "boolean",
+          "description": "Whether published on the public storefront."
+        },
+        "sort_order": {
+          "type": "integer",
+          "description": "Display ordering index (0 to 10000)."
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when product was created."
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when product was last updated."
+        }
+      },
+      "required": [
+        "product_id",
+        "slug",
+        "name",
+        "brand",
+        "category_id",
+        "collection_ids",
+        "short_description",
+        "description",
+        "origin",
+        "shelf_life",
+        "storage_note",
+        "badge_text",
+        "image_urls",
+        "is_featured",
+        "is_active",
+        "sort_order",
+        "created_at",
+        "updated_at"
+      ]
+    },
+    "Variant": {
+      "title": "Variant",
+      "description": "Product SKU / option (phân loại) with VND price and stock state.",
+      "type": "object",
+      "properties": {
+        "variant_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_-]+$",
+          "description": "Unique variant identifier matching document ID."
+        },
+        "product_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_-]+$",
+          "description": "Parent Product ID."
+        },
+        "variant_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Display label for this option/variant."
+        },
+        "flavor": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 100,
+          "description": "Optional flavor descriptor."
+        },
+        "weight_or_pack": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 100,
+          "description": "Optional weight or pack size."
+        },
+        "price_vnd": {
+          "type": "integer",
+          "description": "Selling price in VND (> 0)."
+        },
+        "compare_at_price_vnd": {
+          "type": "integer",
+          "description": "Optional original price in VND (0 when unused)."
+        },
+        "sku": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "SKU code."
+        },
+        "image_index": {
+          "type": "integer",
+          "description": "Optional index in parent product image_urls (-1 for cover)."
+        },
+        "in_stock": {
+          "type": "boolean",
+          "description": "Whether option is available for ordering."
+        },
+        "is_default": {
+          "type": "boolean",
+          "description": "Whether selected by default."
+        },
+        "is_active": {
+          "type": "boolean",
+          "description": "Whether published with its parent product."
+        },
+        "sort_order": {
+          "type": "integer",
+          "description": "Display ordering index (0 to 10000)."
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when variant was created."
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when variant was last updated."
+        }
+      },
+      "required": [
+        "variant_id",
+        "product_id",
+        "variant_name",
+        "flavor",
+        "weight_or_pack",
+        "price_vnd",
+        "compare_at_price_vnd",
+        "sku",
+        "image_index",
+        "in_stock",
+        "is_default",
+        "is_active",
+        "sort_order",
+        "created_at",
+        "updated_at"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized admin record granting catalog management access.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$",
+          "description": "Firebase Auth UID matching document ID."
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 200,
+          "description": "Verified operator email."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "description": "Assigned role."
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp."
+        }
+      },
+      "required": ["uid", "email", "role", "created_at"]
+    }
+  },
+  "firestore": {
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Storefront categories managed by admin."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Storefront products assigned to categories."
+    },
+    "/variants/{variantId}": {
+      "schema": { "$ref": "#/entities/Variant" },
+      "description": "Product SKUs/variants and VND pricing."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Additional admin accounts managed only by existing admins."
+    }
+  }
+}

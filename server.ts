@@ -16,6 +16,10 @@ import {
   verifyAndStreamCatalogDriveImage,
 } from './server/driveMediaService';
 import {
+  handleAdminImageUpload,
+  handleServeUploadedImage,
+} from './server/adminMediaUpload';
+import {
   DRIVE_OAUTH_CALLBACK_PATH,
   DRIVE_OAUTH_SETUP_PATH,
   DRIVE_OWNER_EMAIL,
@@ -735,8 +739,22 @@ async function startServer() {
   app.set('trust proxy', 1);
   app.use(express.json({ limit: '16kb' }));
 
-  // Return clean structured 400 JSON on malformed JSON request bodies
+  // Return clean structured JSON errors on malformed JSON or oversized payloads
   app.use((err: unknown, req: Request, res: Response, next: NextFunction) => {
+    if (
+      err &&
+      typeof err === 'object' &&
+      'type' in err &&
+      (err as { type?: string }).type === 'entity.too.large'
+    ) {
+      setJsonNoStoreHeaders(res);
+      res.status(413).json({
+        ok: false,
+        code: 'PAYLOAD_TOO_LARGE',
+        error: 'Kích thước dữ liệu tải lên vượt quá giới hạn cho phép.',
+      });
+      return;
+    }
     if (
       err instanceof SyntaxError &&
       'status' in err &&
@@ -1423,6 +1441,17 @@ async function startServer() {
       });
     }
   });
+
+  // Authenticated Admin raster upload & same-origin media serving
+  app.post(
+    '/api/admin/media/upload',
+    express.raw({
+      type: ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif', 'image/avif'],
+      limit: '5mb',
+    }),
+    handleAdminImageUpload
+  );
+  app.get('/api/media/uploads/:filename', handleServeUploadedImage);
 
   if (!IS_PRODUCTION) {
     const vite = await createViteServer({

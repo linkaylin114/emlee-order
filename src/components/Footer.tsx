@@ -256,7 +256,7 @@ export function Footer({ settings, meta, onOpenAdmin }: FooterProps) {
                 }}
                 className="text-[#F6F0A3] hover:underline underline-offset-2 font-semibold"
               >
-                Quản lý đơn hàng (/admin)
+                Quản lý cửa hàng (/admin)
               </a>
             )}
           </div>

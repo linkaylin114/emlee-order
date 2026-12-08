@@ -17,10 +17,22 @@ import { OrderSuccessModal } from './components/OrderSuccessModal';
 import { MobileCartBar } from './components/MobileCartBar';
 import { Footer } from './components/Footer';
 import { ScrapbookHeading } from './components/ScrapbookMotifs';
-import { AdminDashboard } from './components/admin/AdminDashboard';
+import { AdminDashboard, type AdminTab } from './components/admin/AdminDashboard';
+import {
+  hydrateFirestoreCatalog,
+  subscribePublicCatalog,
+  type AdminCatalogSnapshot,
+} from './services/firestoreCatalog';
 
 function isAdminPath(pathname: string): boolean {
   return pathname === '/admin' || pathname.startsWith('/admin/');
+}
+
+function getInitialAdminTab(pathname: string): AdminTab {
+  if (pathname.startsWith('/admin/catalog') || pathname.startsWith('/admin/products')) {
+    return 'catalog';
+  }
+  return 'overview';
 }
 
 export default function App() {
@@ -53,6 +65,8 @@ export default function App() {
   // Storefront catalog state
   const [catalog, setCatalog] = useState<CatalogPayload>(() => getDemoCatalogPayload());
   const [catalogSyncStatus, setCatalogSyncStatus] = useState<'idle' | 'loading' | 'error'>('idle');
+  const apiSourceRef = useRef<'demo' | 'google_sheets'>('demo');
+  const firestoreSnapshotRef = useRef<AdminCatalogSnapshot | null>(null);
 
   // Catalog filter & sort states
   const [activeCategoryId, setActiveCategoryId] = useState<string>('all');
@@ -101,8 +115,22 @@ export default function App() {
       const res = await fetch('/api/catalog', { signal });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = (await res.json()) as CatalogPayload | null;
-      if (data && Array.isArray(data.products) && data.products.length > 0) {
-        setCatalog(data);
+      if (data && Array.isArray(data.products)) {
+        const isGoogleSheets = data.meta?.source === 'google_sheets';
+        apiSourceRef.current = isGoogleSheets ? 'google_sheets' : 'demo';
+
+        const fsSnap = firestoreSnapshotRef.current;
+        const hasFirestoreCatalog =
+          Boolean(fsSnap) &&
+          ((fsSnap?.categories.length ?? 0) > 0 || (fsSnap?.products.length ?? 0) > 0);
+
+        if (isGoogleSheets || !hasFirestoreCatalog) {
+          if (data.products.length > 0) {
+            setCatalog(data);
+          }
+        } else if (fsSnap) {
+          setCatalog(hydrateFirestoreCatalog(fsSnap));
+        }
       }
       setCatalogSyncStatus('idle');
     } catch (err) {
@@ -116,6 +144,34 @@ export default function App() {
     fetchCatalog(controller.signal);
     return () => controller.abort();
   }, [fetchCatalog]);
+
+  // Real-time Firestore public catalog subscription (takes precedence over demo data when populated)
+  useEffect(() => {
+    const unsubscribe = subscribePublicCatalog(
+      (snapshot) => {
+        firestoreSnapshotRef.current = snapshot;
+        const hasFirestoreItems =
+          snapshot.categories.length > 0 || snapshot.products.length > 0;
+        if (hasFirestoreItems && apiSourceRef.current !== 'google_sheets') {
+          setCatalog(hydrateFirestoreCatalog(snapshot));
+        }
+      },
+      (err) => {
+        console.warn('Firestore public catalog subscription unavailable:', err);
+      }
+    );
+    return () => unsubscribe();
+  }, []);
+
+  // Reset active category filter if it is removed or hidden in live updates
+  useEffect(() => {
+    if (
+      activeCategoryId !== 'all' &&
+      !catalog.categories.some((c) => c.category_id === activeCategoryId)
+    ) {
+      setActiveCategoryId('all');
+    }
+  }, [activeCategoryId, catalog.categories]);
 
   const availableBrands = useMemo(() => {
     const unique = new Set<string>();
@@ -258,6 +314,7 @@ export default function App() {
     return (
       <AdminDashboard
         orders={orders}
+        initialTab={getInitialAdminTab(pathname)}
         initialSelectedOrderId={adminInitialOrderId}
         onUpdateOrder={updateOrder}
         onResetDemoOrders={resetDemoOrders}

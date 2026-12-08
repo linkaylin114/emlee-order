@@ -123,7 +123,7 @@ export interface SiteSettings {
 }
 
 export interface CatalogMeta {
-  source: 'demo' | 'google_sheets';
+  source: 'demo' | 'google_sheets' | 'firestore';
   isDemoData: boolean;
   spreadsheetId: string;
   demoNotice: string;

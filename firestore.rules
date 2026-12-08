@@ -1,0 +1,313 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'linkaylin411@gmail.com' ||
+        request.auth.token.email == 'kaylinn114@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 80 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidUid(uid) {
+      return uid is string && uid.size() >= 1 && uid.size() <= 128 && uid.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidSlug(slug) {
+      return slug is string && slug.size() >= 1 && slug.size() <= 140 && slug.matches('^[a-z0-9\\-]+$');
+    }
+
+    function isValidCategory(data, categoryId) {
+      return data.keys().hasAll([
+        'category_id',
+        'slug',
+        'name',
+        'description',
+        'sort_order',
+        'is_active',
+        'created_at',
+        'updated_at'
+      ]) &&
+      data.keys().hasOnly([
+        'category_id',
+        'slug',
+        'name',
+        'description',
+        'sort_order',
+        'is_active',
+        'created_at',
+        'updated_at'
+      ]) &&
+      data.category_id == categoryId &&
+      isValidId(data.category_id) &&
+      isValidSlug(data.slug) &&
+      data.slug.size() <= 120 &&
+      data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+      data.description is string && data.description.size() <= 500 &&
+      data.sort_order is int && data.sort_order >= 0 && data.sort_order <= 10000 &&
+      data.is_active is bool &&
+      data.created_at is timestamp &&
+      data.updated_at is timestamp;
+    }
+
+    function isValidProduct(data, productId) {
+      return data.keys().hasAll([
+        'product_id',
+        'slug',
+        'name',
+        'brand',
+        'category_id',
+        'collection_ids',
+        'short_description',
+        'description',
+        'origin',
+        'shelf_life',
+        'storage_note',
+        'badge_text',
+        'image_urls',
+        'is_featured',
+        'is_active',
+        'sort_order',
+        'created_at',
+        'updated_at'
+      ]) &&
+      data.keys().hasOnly([
+        'product_id',
+        'slug',
+        'name',
+        'brand',
+        'category_id',
+        'collection_ids',
+        'short_description',
+        'description',
+        'origin',
+        'shelf_life',
+        'storage_note',
+        'badge_text',
+        'image_urls',
+        'is_featured',
+        'is_active',
+        'sort_order',
+        'created_at',
+        'updated_at'
+      ]) &&
+      data.product_id == productId &&
+      isValidId(data.product_id) &&
+      isValidSlug(data.slug) &&
+      data.name is string && data.name.size() >= 1 && data.name.size() <= 180 &&
+      data.brand is string && data.brand.size() <= 120 &&
+      isValidId(data.category_id) &&
+      data.collection_ids is list &&
+      data.collection_ids.size() <= 10 &&
+      (data.collection_ids.size() == 0 || (data.collection_ids[0] is string && data.collection_ids[0].size() <= 80)) &&
+      data.short_description is string && data.short_description.size() <= 500 &&
+      data.description is string && data.description.size() <= 2000 &&
+      data.origin is string && data.origin.size() <= 120 &&
+      data.shelf_life is string && data.shelf_life.size() <= 120 &&
+      data.storage_note is string && data.storage_note.size() <= 300 &&
+      data.badge_text is string && data.badge_text.size() <= 60 &&
+      data.image_urls is list &&
+      data.image_urls.size() <= 10 &&
+      (data.image_urls.size() == 0 || (data.image_urls[0] is string && data.image_urls[0].size() <= 1000)) &&
+      data.is_featured is bool &&
+      data.is_active is bool &&
+      data.sort_order is int && data.sort_order >= 0 && data.sort_order <= 10000 &&
+      data.created_at is timestamp &&
+      data.updated_at is timestamp;
+    }
+
+    function isValidVariant(data, variantId) {
+      return data.keys().hasAll([
+        'variant_id',
+        'product_id',
+        'variant_name',
+        'flavor',
+        'weight_or_pack',
+        'price_vnd',
+        'compare_at_price_vnd',
+        'sku',
+        'image_index',
+        'in_stock',
+        'is_default',
+        'is_active',
+        'sort_order',
+        'created_at',
+        'updated_at'
+      ]) &&
+      data.keys().hasOnly([
+        'variant_id',
+        'product_id',
+        'variant_name',
+        'flavor',
+        'weight_or_pack',
+        'price_vnd',
+        'compare_at_price_vnd',
+        'sku',
+        'image_index',
+        'in_stock',
+        'is_default',
+        'is_active',
+        'sort_order',
+        'created_at',
+        'updated_at'
+      ]) &&
+      data.variant_id == variantId &&
+      isValidId(data.variant_id) &&
+      isValidId(data.product_id) &&
+      data.variant_name is string && data.variant_name.size() >= 1 && data.variant_name.size() <= 160 &&
+      data.flavor is string && data.flavor.size() <= 100 &&
+      data.weight_or_pack is string && data.weight_or_pack.size() <= 100 &&
+      data.price_vnd is int && data.price_vnd > 0 && data.price_vnd <= 1000000000 &&
+      data.compare_at_price_vnd is int && data.compare_at_price_vnd >= 0 && data.compare_at_price_vnd <= 1000000000 &&
+      data.sku is string && data.sku.size() >= 1 && data.sku.size() <= 80 &&
+      data.image_index is int && data.image_index >= -1 && data.image_index <= 9 &&
+      data.in_stock is bool &&
+      data.is_default is bool &&
+      data.is_active is bool &&
+      data.sort_order is int && data.sort_order >= 0 && data.sort_order <= 10000 &&
+      data.created_at is timestamp &&
+      data.updated_at is timestamp;
+    }
+
+    function isValidAdminUser(data, adminUid) {
+      return data.keys().hasAll(['uid', 'email', 'role', 'created_at']) &&
+      data.keys().hasOnly(['uid', 'email', 'role', 'created_at']) &&
+      data.uid == adminUid &&
+      isValidUid(data.uid) &&
+      data.email is string && data.email.size() >= 3 && data.email.size() <= 200 &&
+      data.role == 'admin' &&
+      data.created_at is timestamp;
+    }
+
+    // Storefront Categories
+    match /categories/{categoryId} {
+      allow get: if (isValidId(categoryId) && resource != null && resource.data.is_active == true) || isAdmin();
+      allow list: if resource.data.is_active == true || isAdmin();
+      allow create: if isAdmin() &&
+        isValidId(categoryId) &&
+        isValidCategory(incoming(), categoryId) &&
+        incoming().created_at == request.time &&
+        incoming().updated_at == request.time;
+      allow update: if isAdmin() &&
+        isValidId(categoryId) &&
+        isValidCategory(incoming(), categoryId) &&
+        incoming().category_id == existing().category_id &&
+        incoming().created_at == existing().created_at &&
+        incoming().updated_at == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'slug', 'name', 'description', 'sort_order', 'is_active', 'updated_at'
+        ]);
+      allow delete: if isAdmin() && isValidId(categoryId);
+    }
+
+    // Storefront Products
+    match /products/{productId} {
+      allow get: if (isValidId(productId) && resource != null && resource.data.is_active == true) || isAdmin();
+      allow list: if resource.data.is_active == true || isAdmin();
+      allow create: if isAdmin() &&
+        isValidId(productId) &&
+        isValidProduct(incoming(), productId) &&
+        incoming().created_at == request.time &&
+        incoming().updated_at == request.time &&
+        existsAfter(/databases/$(database)/documents/categories/$(incoming().category_id));
+      allow update: if isAdmin() &&
+        isValidId(productId) &&
+        isValidProduct(incoming(), productId) &&
+        incoming().product_id == existing().product_id &&
+        incoming().created_at == existing().created_at &&
+        incoming().updated_at == request.time &&
+        existsAfter(/databases/$(database)/documents/categories/$(incoming().category_id)) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'slug',
+          'name',
+          'brand',
+          'category_id',
+          'collection_ids',
+          'short_description',
+          'description',
+          'origin',
+          'shelf_life',
+          'storage_note',
+          'badge_text',
+          'image_urls',
+          'is_featured',
+          'is_active',
+          'sort_order',
+          'updated_at'
+        ]);
+      allow delete: if isAdmin() && isValidId(productId);
+    }
+
+    // Product Variants & Pricing
+    match /variants/{variantId} {
+      allow get: if (isValidId(variantId) && resource != null && resource.data.is_active == true) || isAdmin();
+      allow list: if resource.data.is_active == true || isAdmin();
+      allow create: if isAdmin() &&
+        isValidId(variantId) &&
+        isValidVariant(incoming(), variantId) &&
+        incoming().created_at == request.time &&
+        incoming().updated_at == request.time &&
+        existsAfter(/databases/$(database)/documents/products/$(incoming().product_id));
+      allow update: if isAdmin() &&
+        isValidId(variantId) &&
+        isValidVariant(incoming(), variantId) &&
+        incoming().variant_id == existing().variant_id &&
+        incoming().product_id == existing().product_id &&
+        incoming().created_at == existing().created_at &&
+        incoming().updated_at == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'variant_name',
+          'flavor',
+          'weight_or_pack',
+          'price_vnd',
+          'compare_at_price_vnd',
+          'sku',
+          'image_index',
+          'in_stock',
+          'is_default',
+          'is_active',
+          'sort_order',
+          'updated_at'
+        ]);
+      allow delete: if isAdmin() && isValidId(variantId);
+    }
+
+    // Admin Allowlist Records
+    match /admins/{adminUid} {
+      allow get: if isAdmin() && isValidUid(adminUid);
+      allow list: if isAdmin();
+      allow create: if isAdmin() &&
+        isValidUid(adminUid) &&
+        isValidAdminUser(incoming(), adminUid) &&
+        incoming().created_at == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidUid(adminUid);
+    }
+  }
+}

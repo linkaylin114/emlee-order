@@ -5,6 +5,7 @@ import {
   ChevronRight,
   ClipboardList,
   LayoutDashboard,
+  Package,
   RotateCcw,
   Search,
   Store,
@@ -21,12 +22,14 @@ import type { OrderUpdatePatch } from '../../hooks/useOrders';
 import { formatShortDateVi, formatVnd, normalizeVietnamese } from '../../utils/format';
 import { OrderStatusLabel, PaymentStatusLabel } from './OrderStatusBadge';
 import { AdminOrderDetail } from './AdminOrderDetail';
+import { AdminCatalogManager } from './AdminCatalogManager';
 
-type AdminTab = 'overview' | 'orders';
+export type AdminTab = 'overview' | 'catalog' | 'orders';
 type TimeFilter = 'all' | 'today' | '7d' | '30d';
 
 interface AdminDashboardProps {
   orders: OrderRecord[];
+  initialTab?: AdminTab;
   initialSelectedOrderId?: string | null;
   onUpdateOrder: (orderId: string, patch: OrderUpdatePatch) => void;
   onResetDemoOrders: () => void;
@@ -44,13 +47,14 @@ function isSameLocalDay(iso: string, now: Date): boolean {
 
 export function AdminDashboard({
   orders,
+  initialTab = 'overview',
   initialSelectedOrderId = null,
   onUpdateOrder,
   onResetDemoOrders,
   onBackToStorefront,
 }: AdminDashboardProps) {
   const [activeTab, setActiveTab] = useState<AdminTab>(
-    initialSelectedOrderId ? 'orders' : 'overview'
+    initialSelectedOrderId ? 'orders' : initialTab
   );
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(
     initialSelectedOrderId
@@ -68,8 +72,10 @@ export function AdminDashboard({
     if (initialSelectedOrderId) {
       setSelectedOrderId(initialSelectedOrderId);
       setActiveTab('orders');
+    } else if (initialTab) {
+      setActiveTab(initialTab);
     }
-  }, [initialSelectedOrderId]);
+  }, [initialSelectedOrderId, initialTab]);
 
   useEffect(() => {
     if (!adminToast) return;
@@ -222,8 +228,9 @@ export function AdminDashboard({
       <div className="bg-[#FFF1B5] border-b border-[#43302E]/20 px-4 py-2">
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs text-[#43302E]">
           <p className="font-medium">
-            <strong className="font-bold">Chế độ thử nghiệm (Demo):</strong> Đơn hàng lưu cục bộ
-            trên trình duyệt, chưa đồng bộ thật với Google Sheets (ORDERS &amp; ORDER_ITEMS).
+            <strong className="font-bold">Quản trị Emlee Order:</strong> Sản phẩm &amp; Danh mục
+            đồng bộ trực tiếp qua Firebase Firestore; phần Đơn hàng hiện chạy dữ liệu thử nghiệm
+            trên trình duyệt.
           </p>
           <button
             type="button"
@@ -274,6 +281,22 @@ export function AdminDashboard({
             >
               <LayoutDashboard className="w-4 h-4 shrink-0" />
               <span>Tổng quan</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedOrderId(null);
+                setActiveTab('catalog');
+              }}
+              className={`w-full h-10 px-3.5 rounded-[4px] text-sm font-semibold flex items-center gap-2.5 transition-colors ${
+                activeTab === 'catalog' && !selectedOrder
+                  ? 'bg-[#43302E] text-white'
+                  : 'text-[#43302E] hover:bg-[#C1DBE8]/45'
+              }`}
+            >
+              <Package className="w-4 h-4 shrink-0" />
+              <span>Sản phẩm &amp; Danh mục</span>
             </button>
 
             <button
@@ -399,14 +422,14 @@ export function AdminDashboard({
             </div>
           </div>
 
-          <div className="px-4 pb-2.5 flex items-center gap-2">
+          <div className="px-4 pb-2.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
             <button
               type="button"
               onClick={() => {
                 setSelectedOrderId(null);
                 setActiveTab('overview');
               }}
-              className={`flex-1 h-9 px-3 text-xs font-semibold border rounded-[4px] transition-colors whitespace-nowrap ${
+              className={`flex-1 h-9 px-2.5 text-xs font-semibold border rounded-[4px] transition-colors whitespace-nowrap ${
                 activeTab === 'overview' && !selectedOrder
                   ? 'bg-[#43302E] text-white border-[#43302E]'
                   : 'bg-white text-[#43302E] border-[#43302E]/20'
@@ -418,15 +441,29 @@ export function AdminDashboard({
               type="button"
               onClick={() => {
                 setSelectedOrderId(null);
+                setActiveTab('catalog');
+              }}
+              className={`flex-1 h-9 px-2.5 text-xs font-semibold border rounded-[4px] transition-colors whitespace-nowrap ${
+                activeTab === 'catalog' && !selectedOrder
+                  ? 'bg-[#43302E] text-white border-[#43302E]'
+                  : 'bg-white text-[#43302E] border-[#43302E]/20'
+              }`}
+            >
+              Sản phẩm
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedOrderId(null);
                 setActiveTab('orders');
               }}
-              className={`flex-1 h-9 px-3 text-xs font-semibold border rounded-[4px] transition-colors whitespace-nowrap ${
+              className={`flex-1 h-9 px-2.5 text-xs font-semibold border rounded-[4px] transition-colors whitespace-nowrap ${
                 activeTab === 'orders' || Boolean(selectedOrder)
                   ? 'bg-[#43302E] text-white border-[#43302E]'
                   : 'bg-white text-[#43302E] border-[#43302E]/20'
               }`}
             >
-              Danh sách đơn ({orders.length})
+              Đơn hàng ({orders.length})
             </button>
           </div>
         </div>
@@ -440,30 +477,46 @@ export function AdminDashboard({
                 onBack={() => setSelectedOrderId(null)}
                 onSave={handleSaveOrderWithToast}
               />
+            ) : activeTab === 'catalog' ? (
+              <AdminCatalogManager onNotify={setAdminToast} />
             ) : activeTab === 'overview' ? (
               <div className="space-y-8">
                 {/* Overview Header */}
                 <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b border-[#43302E]/15">
                   <div>
                     <p className="text-xs font-semibold text-[#755E5B]">
-                      Emlee Order · Quản trị đơn hàng
+                      Emlee Order · Quản trị cửa hàng
                     </p>
                     <h1 className="mt-1 text-2xl sm:text-[28px] leading-tight text-[#43302E]">
                       <span className="font-extrabold tracking-[-0.02em]">Tổng quan </span>
                       <span className="font-editorial italic font-semibold highlight-butter">
-                        sổ đơn hàng
+                        cửa hàng
                       </span>
                     </h1>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => handleJumpToFilteredOrders({})}
-                    className="h-10 px-4 bg-[#43302E] text-white hover:bg-[#2E201F] rounded-[4px] text-sm font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 self-start sm:self-auto"
-                  >
-                    <span>Xem tất cả đơn hàng</span>
-                    <ChevronRight className="w-4 h-4" />
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedOrderId(null);
+                        setActiveTab('catalog');
+                      }}
+                      className="h-10 px-4 bg-[#FFF1B5] hover:bg-[#F6F0A3] border border-[#43302E]/30 text-[#43302E] rounded-[4px] text-sm font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
+                    >
+                      <Package className="w-4 h-4" />
+                      <span>Cập nhật sản phẩm</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleJumpToFilteredOrders({})}
+                      className="h-10 px-4 bg-[#43302E] text-white hover:bg-[#2E201F] rounded-[4px] text-sm font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
+                    >
+                      <span>Xem tất cả đơn hàng</span>
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
 
                 {/* 6 Core KPI Cards */}
