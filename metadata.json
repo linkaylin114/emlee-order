@@ -1,0 +1,8 @@
+{
+  "name": "Emlee Order — Lyly Catalog Test",
+  "description": "Catalog order bánh kẹo, socola, đồ ăn vặt và quà tặng nhập khẩu theo mùa từ Emlee Order.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
