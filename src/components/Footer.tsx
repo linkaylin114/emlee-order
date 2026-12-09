@@ -58,7 +58,7 @@ export function Footer({ settings, meta, onOpenAdmin }: FooterProps) {
     { num: '01', label: 'CHỌN MÓN', text: 'Lượn một vòng nhà Emlee, chọn món ưng ý, đúng vị, đúng size rồi bỏ giỏ thôi!' },
     { num: '02', label: 'BỎ GIỎ', text: 'Check lại giỏ hàng, thêm bớt số lượng và để lại lời nhắn nếu cần nha.' },
     { num: '03', label: 'GỬI ĐƠN', text: 'Điền thông tin, bấm gửi đơn. Nhớ copy đơn nhắn Emlee để chốt nhanh gọn lẹ nhé!' },
-    { num: '04', label: 'NHẬN BÁNH', text: <>Emlee xác nhận đơn, hàng về là báo ngay. Chờ đồ ngon khoảng <strong>10–15 ngày</strong> nha!</> },
+    { num: '04', label: 'NHẬN HÀNG', text: <>Emlee xác nhận đơn, hàng về là báo ngay. Chờ đồ ngon khoảng <strong>10–15 ngày</strong> nha!</> },
   ];
 
   return (
@@ -72,10 +72,10 @@ export function Footer({ settings, meta, onOpenAdmin }: FooterProps) {
           {/* Centered Section Header */}
           <div className="text-center mb-9 sm:mb-12 relative z-10">
             <h2 className="font-script text-[1.95rem] sm:text-[2.55rem] leading-[1.35] text-[#902E25] headline-balance">
-              Cách gom đồ ngon
+              Bạn đã biết cách order chưa?
             </h2>
             <p className="mt-2 text-xs sm:text-sm font-medium text-[#902E25]/85 max-w-md mx-auto leading-relaxed">
-              Đặt nhanh trong 1 phút ngay trên web · Hàng về sau 10–15 ngày.
+              Chỉ 4 bước để rinh những món yêu thích về nhà
             </p>
           </div>
 
@@ -187,7 +187,7 @@ export function Footer({ settings, meta, onOpenAdmin }: FooterProps) {
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1 font-semibold text-[#902E25] hover:text-[#57201E] hover:underline underline-offset-2 transition-colors"
                       >
-                        <span>{settings.contact_group}</span>
+                        <span>Order China with Emlee</span>
                         <ArrowUpRight className="w-3.5 h-3.5 text-[#5278A6] shrink-0" />
                       </a>
                     </dd>
