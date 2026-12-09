@@ -7,7 +7,8 @@ import { ProductImage } from '../ProductImage';
 import { ProductEditor, type ProductEditorValues } from './ProductEditor';
 import { PricingSettingsPanel } from './PricingSettingsPanel';
 import { SHEET_PRICE_SETTINGS, type SellingPriceSettings } from '../../utils/sellingPriceEstimate';
-import type { DriveImportFolder, SourceTranslations } from './ImageImportPanel';
+import type { DriveImportFolder, SourceTranslations, TranslateOptions } from './ImageImportPanel';
+import { readTranslation, writeTranslations } from './translationCache';
 import { productSourceFields, type ProductSourceValues } from './productSourceDetails';
 import type { ProductSourceVariant } from './productSourceVariants';
 import type { CategoryRow, CollectionRow, EditableCatalogProduct, ManualProductUpdate } from '../../types/catalog';
@@ -236,17 +237,55 @@ export function AdminCatalog({ admin, tab, onShowProducts }: {
     return data.html;
   }
 
-  async function translateProduct(fields: ProductSourceValues, variants: ProductSourceVariant[]): Promise<SourceTranslations | null> {
-    const data = await readProductSource({
-      action: 'translate_product_details', fields, variantNames: variants.map((variant) => variant.original),
-    });
-    const translations = data.translations as Record<string, string> | null;
-    if (!translations) return null;
-    return {
-      fields: Object.fromEntries(Object.keys(productSourceFields).flatMap((key) =>
-        translations[key] ? [[key, translations[key]]] : [])),
-      variantNames: variants.map((_variant, index) => translations[`variant_${index}`]),
+  async function translateProduct(
+    fields: ProductSourceValues, variants: ProductSourceVariant[], options: TranslateOptions = {},
+  ): Promise<SourceTranslations | null> {
+    const wanted = (key: string) => !options.only || options.only.includes(key);
+    const items = [
+      ...(Object.keys(productSourceFields) as (keyof typeof productSourceFields)[])
+        .flatMap((key) => fields[key] && wanted(key) ? [{ key: key as string, source: fields[key]! }] : []),
+      ...variants.flatMap((variant, index) =>
+        variant.original && wanted(`variant_${index}`) ? [{ key: `variant_${index}`, source: variant.original }] : []),
+    ];
+    const result: SourceTranslations = { fields: {}, variantNames: variants.map(() => undefined), uncertain: [], cached: [] };
+    const put = (key: string, text: string, uncertain: boolean) => {
+      if (key.startsWith('variant_')) result.variantNames[Number(key.slice(8))] = text;
+      else result.fields[key as keyof typeof productSourceFields] = text;
+      if (uncertain) result.uncertain.push(key);
     };
+    const missing = items.filter(({ key, source }) => {
+      const hit = options.force ? undefined : readTranslation(key, source);
+      if (!hit) return true;
+      put(key, hit.text, hit.uncertain);
+      result.cached.push(key);
+      return false;
+    });
+    if (!missing.length) return result;
+
+    try {
+      const data = await readProductSource({
+        action: 'translate_product_details', force: options.force === true, only: missing.map(({ key }) => key),
+        fields: Object.fromEntries(missing.filter(({ key }) => !key.startsWith('variant_')).map(({ key, source }) => [key, source])),
+        variantNames: variants.map((variant, index) => missing.some(({ key }) => key === `variant_${index}`) ? variant.original : ''),
+      });
+      const translations = (data.translations ?? {}) as Record<string, string>;
+      const doubtful = new Set<string>(Array.isArray(data.uncertain) ? data.uncertain : []);
+      const stored: Parameters<typeof writeTranslations>[0] = [];
+      for (const { key, source } of missing) {
+        const text = translations[key];
+        if (typeof text !== 'string' || !text.trim()) continue;
+        put(key, text, doubtful.has(key));
+        stored.push({ key, source, text, uncertain: doubtful.has(key) });
+      }
+      writeTranslations(stored);
+      if (data.error?.message) result.error = String(data.error.message);
+      else if (!stored.length && missing.some(({ source }) => /\p{Script=Han}/u.test(source))) {
+        result.error = 'Gemini không trả về bản dịch. Dữ liệu gốc được giữ nguyên.';
+      }
+      return result;
+    } catch (err) {
+      return { ...result, error: err instanceof Error ? err.message : 'Không dịch được lúc này. Dữ liệu gốc được giữ nguyên.' };
+    }
   }
 
   async function quickAddCategory(name: string) {

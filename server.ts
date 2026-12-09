@@ -1418,9 +1418,11 @@ async function startServer() {
     }
     if (action === 'translate_product_details') {
       try {
-        res.json({ translations: await translateCatalogFields(req.body.fields, req.body.variantNames) });
+        res.json(await translateCatalogFields(req.body.fields, req.body.variantNames, {
+          actor: String(res.locals.adminEmail ?? 'admin'), only: req.body.only, force: req.body.force === true,
+        }));
       } catch {
-        res.json({ translations: null });
+        res.json({ translations: null, uncertain: [], cached: [], error: { code: 'unavailable', message: 'Không dịch được lúc này. Dữ liệu gốc được giữ nguyên.' } });
       }
       return;
     }

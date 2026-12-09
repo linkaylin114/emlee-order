@@ -10,6 +10,19 @@ import { folderProductDetails, htmlProductDetails, productSourceFields, translat
 export interface SourceTranslations {
   fields: ProductSourceValues;
   variantNames: (string | undefined)[];
+  /** Keys (field name or `variant_<index>`) the AI was unsure about. */
+  uncertain: string[];
+  /** Keys answered from the translation cache. */
+  cached: string[];
+  /** Vietnamese message when translation failed or was partial. */
+  error?: string;
+}
+
+export interface TranslateOptions {
+  /** Only translate these keys (field name or `variant_<index>`). */
+  only?: string[];
+  /** Ignore cached translations. */
+  force?: boolean;
 }
 
 export interface DriveImportFolder {
@@ -36,7 +49,7 @@ interface ImageImportPanelProps {
   busy: boolean;
   onReadDrive: (folderUrl: string) => Promise<DriveImportFolder>;
   onReadDriveHtml: (folderUrl: string, fileId: string) => Promise<string>;
-  onTranslate: (values: ProductSourceValues, variants: ProductSourceVariant[]) => Promise<SourceTranslations | null>;
+  onTranslate: (values: ProductSourceValues, variants: ProductSourceVariant[], options?: TranslateOptions) => Promise<SourceTranslations | null>;
   onApplyVariants: (variants: TranslatedSourceVariant[]) => void;
   onApplyDetails: (values: ProductSourceValues) => void;
   onAdd: (images: ImportedImage[]) => Promise<void>;
@@ -44,11 +57,15 @@ interface ImageImportPanelProps {
 
 const inputClass = 'min-w-0 flex-1 rounded-lg border border-[#ddcbbd] bg-white px-3 py-2 text-sm';
 const buttonClass = 'rounded-lg border border-[#ddcbbd] bg-white px-3 py-2 text-sm font-semibold disabled:opacity-45';
+const smallButtonClass = 'rounded-md border border-[#ddcbbd] bg-white px-2 py-1 text-xs font-semibold disabled:opacity-45';
+const hasHan = (value: string | undefined) => /\p{Script=Han}/u.test(value ?? '');
+const variantRef = (key: string) => `variant:${key}`;
 
 export function ImageImportPanel({ capacity, priceSettings, busy, onReadDrive, onReadDriveHtml, onTranslate, onApplyDetails, onApplyVariants, onAdd }: ImageImportPanelProps) {
   const [source, setSource] = useState<'html' | 'drive'>('html');
   const [html, setHtml] = useState('');
   const [htmlName, setHtmlName] = useState('');
+  const [dragging, setDragging] = useState(false);
   const [folderFiles, setFolderFiles] = useState<File[]>([]);
   const [folderName, setFolderName] = useState('');
   const [driveLink, setDriveLink] = useState('');
@@ -64,6 +81,10 @@ export function ImageImportPanel({ capacity, priceSettings, busy, onReadDrive, o
   const [onlyProduct, setOnlyProduct] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
+  // Fields/variants the admin edited by hand (never overwritten automatically) and ones needing review.
+  const [edited, setEdited] = useState<string[]>([]);
+  const [uncertain, setUncertain] = useState<string[]>([]);
+  const [translating, setTranslating] = useState<string[]>([]);
 
   const htmlImages = useMemo(() => extractHtmlImages(html, folderFiles), [html, folderFiles]);
   const [filePreviews, setFilePreviews] = useState<Record<string, string>>({});
@@ -81,7 +102,7 @@ export function ImageImportPanel({ capacity, priceSettings, busy, onReadDrive, o
     .map((key) => candidates.find((item) => item.key === key))
     .filter((candidate): candidate is Candidate => Boolean(candidate?.preview && photoStatus[candidate.preview]));
   const unavailable = candidates.filter(({ preview }) => !preview || photoStatus[preview] === false).length;
-  const locked = pending || busy;
+  const locked = pending || busy || translating.length > 0;
 
   function clearSelection() {
     setError('');
@@ -90,6 +111,8 @@ export function ImageImportPanel({ capacity, priceSettings, busy, onReadDrive, o
     setVariants([]);
     setSelectedVariants([]);
     setSelection([]);
+    setEdited([]);
+    setUncertain([]);
   }
 
   async function readHtml(file?: File) {
@@ -130,7 +153,7 @@ export function ImageImportPanel({ capacity, priceSettings, busy, onReadDrive, o
     }
   }
 
-  async function prepareReview(htmlText?: string, folderTitle = '') {
+  async function prepareReview(htmlText?: string, folderTitle = '', preserveEdits = false) {
     const original = htmlText === undefined ? folderProductDetails(folderTitle) : htmlProductDetails(htmlText);
     const foundVariants = htmlText === undefined ? [] : htmlProductVariants(htmlText);
     const fields = Object.keys(original) as ProductSourceField[];
@@ -141,22 +164,94 @@ export function ImageImportPanel({ capacity, priceSettings, busy, onReadDrive, o
       return;
     }
 
+    // Reading the same source again must not overwrite text the admin already edited by hand.
+    const keptFields = preserveEdits
+      ? fields.filter((field) => edited.includes(field) && details?.original[field] === original[field]) : [];
+    const keptVariants = preserveEdits ? foundVariants.filter((variant) =>
+      edited.includes(variantRef(variant.key)) && variants.some((row) => row.key === variant.key && row.original === variant.original)) : [];
+
     const local = translateProductDetails(original);
+    setTranslating(['all']);
     const remote = await onTranslate(original, foundVariants).catch(() => null);
+    setTranslating([]);
     const draft = { ...local, ...remote?.fields };
+    for (const field of keptFields) draft[field] = details!.draft[field];
     const translatedVariants = foundVariants.map((variant, index) => ({
-      ...variant, name: remote?.variantNames[index] || translateSourceVariant(variant.original),
+      ...variant,
+      name: keptVariants.includes(variant) ? variants.find((row) => row.key === variant.key)!.name
+        : remote?.variantNames[index] || translateSourceVariant(variant.original),
     }));
+    const flagged = (remote?.uncertain ?? []).flatMap((key) => {
+      if (key.startsWith('variant_')) {
+        const variant = foundVariants[Number(key.slice(8))];
+        return variant && !keptVariants.includes(variant) ? [variantRef(variant.key)] : [];
+      }
+      return keptFields.includes(key as ProductSourceField) ? [] : [key];
+    });
     const partial = [...Object.values(draft), ...translatedVariants.map((variant) => variant.name)]
-      .some((value) => /\p{Script=Han}/u.test(value));
+      .some((value) => hasHan(value));
     setDetails(fields.length ? { original, draft } : undefined);
     setVariants(translatedVariants);
     setSelectedVariants([]);
-    setSelectedFields(fields.filter((field) => draft[field] && !/\p{Script=Han}/u.test(draft[field]!)));
-    setDetailNotice(htmlText === undefined
-      ? 'Gợi ý lấy từ tên thư mục. Hãy chọn file HTML sản phẩm để đọc phân loại và thông tin chi tiết.'
-      : partial ? 'Một số từ còn bằng tiếng Trung. Hãy chỉnh các mục còn chữ Trung trước khi điền vào sản phẩm.'
-      : 'Kiểm tra bản dịch và chọn nội dung bạn muốn điền.');
+    setEdited([...keptFields, ...keptVariants.map((variant) => variantRef(variant.key))]);
+    setUncertain(flagged);
+    setSelectedFields(fields.filter((field) => draft[field] && !hasHan(draft[field])));
+    const kept = keptFields.length + keptVariants.length;
+    setDetailNotice([
+      remote?.error,
+      htmlText === undefined
+        ? 'Gợi ý lấy từ tên thư mục. Hãy chọn file HTML sản phẩm để đọc phân loại và thông tin chi tiết.'
+        : partial ? 'Một số từ còn bằng tiếng Trung. Hãy chỉnh các mục còn chữ Trung trước khi điền vào sản phẩm.'
+        : flagged.length ? 'Một số mục AI chưa chắc chắn. Hãy đối chiếu với bản gốc trước khi điền.'
+        : 'Kiểm tra bản dịch và chọn nội dung bạn muốn điền.',
+      kept ? `Đã giữ nguyên ${kept} mục bạn chỉnh tay.` : '',
+    ].filter(Boolean).join(' '));
+  }
+
+  /** Re-translate specific fields (`name`...) and/or variants (`variant_<index>`); hand-edited items are skipped unless `explicit`. */
+  async function retranslate(targets: string[], explicit: boolean) {
+    if (!details && !variants.length) return;
+    const isEdited = (target: string) => edited.includes(target.startsWith('variant_')
+      ? variantRef(variants[Number(target.slice(8))]?.key ?? '') : target);
+    const skipped = explicit ? [] : targets.filter(isEdited);
+    const keys = targets.filter((target) => !skipped.includes(target));
+    if (explicit && keys.some(isEdited) &&
+        !window.confirm('Mục này đã được chỉnh tay. Dịch lại sẽ thay thế nội dung bạn đã sửa. Tiếp tục?')) return;
+    if (!keys.length) {
+      setDetailNotice(`Đã giữ nguyên ${skipped.length} mục bạn chỉnh tay.`);
+      return;
+    }
+    setTranslating(keys);
+    setError('');
+    setDetailNotice('');
+    const result = await onTranslate(details?.original ?? {}, variants, { only: keys, force: true }).catch(() => null);
+    setTranslating([]);
+    const fieldUpdates = keys.flatMap((key) => result?.fields[key as ProductSourceField] ? [[key as ProductSourceField, result.fields[key as ProductSourceField]!] as const] : []);
+    const variantUpdates = keys.flatMap((key) => {
+      const name = key.startsWith('variant_') ? result?.variantNames[Number(key.slice(8))] : undefined;
+      return name ? [[variants[Number(key.slice(8))].key, name] as const] : [];
+    });
+    if (fieldUpdates.length) {
+      setDetails((current) => current && { ...current, draft: { ...current.draft, ...Object.fromEntries(fieldUpdates) } });
+      setSelectedFields((current) => [...new Set([...current.filter((field) => !fieldUpdates.some(([key]) => key === field)),
+        ...fieldUpdates.filter(([, value]) => !hasHan(value)).map(([key]) => key)])]);
+    }
+    if (variantUpdates.length) {
+      setVariants((current) => current.map((row) => {
+        const update = variantUpdates.find(([key]) => key === row.key);
+        return update ? { ...row, name: update[1] } : row;
+      }));
+    }
+    const updatedRefs = [...fieldUpdates.map(([key]) => key as string), ...variantUpdates.map(([key]) => variantRef(key))];
+    setEdited((current) => current.filter((key) => !updatedRefs.includes(key)));
+    const flagged = (result?.uncertain ?? []).flatMap((key) =>
+      key.startsWith('variant_') && variants[Number(key.slice(8))] ? [variantRef(variants[Number(key.slice(8))].key)] : [key]);
+    setUncertain((current) => [...current.filter((key) => !updatedRefs.includes(key)), ...flagged.filter((key) => updatedRefs.includes(key))]);
+    setDetailNotice([
+      result?.error ?? (result ? '' : 'Không dịch được lúc này. Dữ liệu gốc được giữ nguyên.'),
+      updatedRefs.length ? `Đã dịch lại ${updatedRefs.length} mục.` : '',
+      skipped.length ? `Đã giữ nguyên ${skipped.length} mục bạn chỉnh tay.` : '',
+    ].filter(Boolean).join(' '));
   }
 
   async function reviewDetails() {
@@ -164,9 +259,9 @@ export function ImageImportPanel({ capacity, priceSettings, busy, onReadDrive, o
     setError('');
     setDetailNotice('');
     try {
-      if (source === 'html') await prepareReview(html);
-      else if (driveDocument) await prepareReview(await onReadDriveHtml(driveLink, driveDocument));
-      else await prepareReview(undefined, driveFolder?.title);
+      if (source === 'html') await prepareReview(html, '', true);
+      else if (driveDocument) await prepareReview(await onReadDriveHtml(driveLink, driveDocument), '', true);
+      else await prepareReview(undefined, driveFolder?.title, true);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không thể đọc thông tin sản phẩm.');
     } finally {
@@ -231,9 +326,23 @@ export function ImageImportPanel({ capacity, priceSettings, busy, onReadDrive, o
       {source === 'html' ? (
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-3">
-            <label className="relative inline-flex cursor-pointer items-center gap-2 rounded-lg bg-[#7b3d28] px-4 py-3 text-sm font-bold text-white shadow-sm focus-within:ring-2 focus-within:ring-[#7b3d28] focus-within:ring-offset-2 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50">
-              <FileUp size={19} /> Chọn tệp HTML
-              <input aria-label="Chọn tệp HTML" className="sr-only" type="file" accept=".html,.htm,text/html" disabled={locked}
+            <label onDragOver={(event) => { event.preventDefault(); if (!locked) setDragging(true); }}
+              onDragLeave={() => setDragging(false)}
+              onDrop={(event) => {
+                event.preventDefault();
+                setDragging(false);
+                if (locked) return;
+                const file = event.dataTransfer.files?.[0];
+                if (!file) return;
+                if (!/\.html?$/i.test(file.name)) { setError('Chỉ nhận tệp HTML (.html hoặc .htm).'); return; }
+                setError('');
+                void readHtml(file);
+              }}
+              className={`relative flex min-w-64 flex-1 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed px-4 py-5 text-center text-sm font-semibold transition-colors focus-within:ring-2 focus-within:ring-[#7b3d28] has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50 ${dragging ? 'border-[#7b3d28] bg-[#f7dec9] text-[#432719]' : 'border-[#ddcbbd] bg-white text-[#715648]'}`}>
+              <FileUp size={22} aria-hidden="true" />
+              <span>{dragging ? 'Thả tệp HTML vào đây' : 'Kéo tệp HTML vào đây'}</span>
+              <span className="text-xs font-normal">hoặc bấm vào khung này để chọn tệp</span>
+              <input aria-label="Tệp HTML sản phẩm" className="sr-only" type="file" accept=".html,.htm,text/html" disabled={locked}
                 onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ''; void readHtml(file); }} />
             </label>
             <label className={`${buttonClass} relative inline-flex cursor-pointer items-center gap-2 focus-within:ring-2 focus-within:ring-[#7b3d28]`}>
@@ -281,25 +390,43 @@ export function ImageImportPanel({ capacity, priceSettings, busy, onReadDrive, o
           </button>
         </div>
       )}
+      {translating.length > 0 && <p role="status" className="text-sm text-[#715648]">Đang dịch bằng AI…</p>}
       {detailNotice && <p role="status" className="text-sm text-[#715648]">{detailNotice}</p>}
+      {(details || variants.length > 0) && (
+        <button type="button" className={buttonClass} disabled={locked}
+          onClick={() => void retranslate([
+            ...(details ? Object.keys(details.original) : []), ...variants.map((_row, index) => `variant_${index}`),
+          ], false)}>Dịch lại toàn bộ</button>
+      )}
       {details && (
         <div className="space-y-3 rounded-lg border border-[#e5d7c9] bg-[#fffaf4] p-3">
           {(Object.entries(details.original) as [ProductSourceField, string][]).map(([field, original]) => (
             <div key={field} className="space-y-1.5 border-b border-[#e5d7c9] pb-3 last:border-0">
-              <label className="flex items-center gap-2 text-sm font-bold">
-                <input type="checkbox" checked={readyToApply(details.draft[field]) && selectedFields.includes(field)} disabled={locked || !readyToApply(details.draft[field])} onChange={(event) =>
-                  setSelectedFields(event.target.checked ? [...selectedFields, field] : selectedFields.filter((key) => key !== field))
-                } /> {productSourceFields[field]}
-              </label>
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="flex items-center gap-2 text-sm font-bold">
+                  <input type="checkbox" checked={readyToApply(details.draft[field]) && selectedFields.includes(field)} disabled={locked || !readyToApply(details.draft[field])} onChange={(event) =>
+                    setSelectedFields(event.target.checked ? [...selectedFields, field] : selectedFields.filter((key) => key !== field))
+                  } /> {productSourceFields[field]}
+                </label>
+                <button type="button" className={smallButtonClass} disabled={locked}
+                  aria-label={`Dịch lại: ${productSourceFields[field]}`}
+                  onClick={() => void retranslate([field], true)}>
+                  {translating.includes(field) || translating.includes('all') ? 'Đang dịch…' : 'Dịch lại'}
+                </button>
+                {edited.includes(field) && <span className="text-xs text-[#715648]">Đã chỉnh tay</span>}
+              </div>
               <div className="grid gap-2 sm:grid-cols-2">
                 <p className="whitespace-pre-wrap break-words rounded-lg bg-white p-2 text-xs text-[#715648]">{original}</p>
                 <textarea aria-label={`Bản dịch nháp: ${productSourceFields[field]}`} className={inputClass} rows={field === 'description' ? 4 : 2}
                   value={details.draft[field] ?? ''} onChange={(event) => {
                     const value = event.target.value;
                     setDetails((current) => current && { ...current, draft: { ...current.draft, [field]: value } });
+                    setEdited((current) => current.includes(field) ? current : [...current, field]);
+                    setUncertain((current) => current.filter((key) => key !== field));
                   }} />
               </div>
               {!readyToApply(details.draft[field]) && <p className="text-xs text-[#715648]">Chỉnh bản dịch tiếng Việt để chọn mục này.</p>}
+              {uncertain.includes(field) && <p role="status" className="text-xs font-semibold text-[#9a3b12]">Cần kiểm tra: AI chưa chắc chắn hoặc số liệu khác bản gốc. Hãy đối chiếu cột bên trái.</p>}
             </div>
           ))}
           <button type="button" className={buttonClass} disabled={locked || !selectedFields.some((field) => readyToApply(details.draft[field]))}
@@ -310,7 +437,7 @@ export function ImageImportPanel({ capacity, priceSettings, busy, onReadDrive, o
         <section aria-label="Phân loại từ nguồn" className="space-y-3 rounded-lg border border-[#e5d7c9] bg-[#fffaf4] p-3">
           <h4 className="text-sm font-bold">Phân loại đã tìm thấy ({variants.length})</h4>
           <div className="space-y-2">
-            {variants.map((variant) => {
+            {variants.map((variant, variantIndex) => {
               const estimate = estimateSellingPrice(variant, priceSettings);
               const translated = Boolean(variant.name.trim()) && !/\p{Script=Han}/u.test(variant.name);
               return (
@@ -329,7 +456,18 @@ export function ImageImportPanel({ capacity, priceSettings, busy, onReadDrive, o
                       onChange={(event) => {
                         const name = event.target.value;
                         setVariants((current) => current.map((row) => row.key === variant.key ? { ...row, name } : row));
+                        setEdited((current) => current.includes(variantRef(variant.key)) ? current : [...current, variantRef(variant.key)]);
+                        setUncertain((current) => current.filter((key) => key !== variantRef(variant.key)));
                       }} />
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button type="button" className={smallButtonClass} disabled={locked}
+                        aria-label={`Dịch lại phân loại ${variant.sku || variant.original}`}
+                        onClick={() => void retranslate([`variant_${variantIndex}`], true)}>
+                        {translating.includes(`variant_${variantIndex}`) || translating.includes('all') ? 'Đang dịch…' : 'Dịch lại'}
+                      </button>
+                      {edited.includes(variantRef(variant.key)) && <span className="text-xs text-[#715648]">Đã chỉnh tay</span>}
+                    </div>
+                    {uncertain.includes(variantRef(variant.key)) && <p role="status" className="text-xs font-semibold text-[#9a3b12]">Cần kiểm tra: AI chưa chắc chắn hoặc số liệu khác bản gốc.</p>}
                     {estimate !== undefined && <p className="text-xs text-[#715648]">Giá ước tính {formatVnd(estimate)} · {variant.couponCny} CNY · {variant.weightGrams} g</p>}
                     {!translated && <p className="text-xs text-[#715648]">Nhập tên tiếng Việt để chọn phân loại này.</p>}
                   </div>
@@ -342,7 +480,7 @@ export function ImageImportPanel({ capacity, priceSettings, busy, onReadDrive, o
             onClick={applyVariants}>Thêm phân loại đã chọn</button>
         </section>
       )}
-      {pending && <p role="status" className="text-sm text-[#715648]">Đang xử lý ảnh…</p>}
+      {pending && !translating.length && <p role="status" className="text-sm text-[#715648]">Đang xử lý…</p>}
       {error && <p role="alert" className="text-sm text-red-800">{error}</p>}
       {source === 'html' && html && !candidates.length && <p className="text-sm text-[#715648]">Không tìm thấy ảnh. Hãy thử chọn thư mục đi kèm file HTML.</p>}
       {!!candidates.length && (
