@@ -28,8 +28,8 @@ export function OrderSuccessModal({
   const [showCopyFallback, setShowCopyFallback] = useState(false);
 
   const formattedMessage = useMemo(
-    () => (order ? formatConfirmedOrderMessage(order, settings.brand_name || 'Emlee Order') : ''),
-    [order, settings.brand_name]
+    () => (order ? formatConfirmedOrderMessage(order) : ''),
+    [order]
   );
 
   useEffect(() => {

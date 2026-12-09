@@ -129,51 +129,45 @@ export function formatDraftOrderMessage(
  * Format SUBMITTED order message (from Order Success Screen & Admin Detail).
  * Includes official Order Code, customer info, shipping fee (if set), and status.
  */
-export function formatConfirmedOrderMessage(order: OrderRecord, brandName = 'Emlee Order'): string {
-  const lines: string[] = [];
-  lines.push(`ĐƠN ORDER — ${brandName.toUpperCase()}`);
-  lines.push(`Mã đơn: ${order.order_id}${order.is_demo ? ' (Đơn thử nghiệm)' : ''}`);
-  lines.push(`Ngày đặt: ${formatDateTimeVi(order.created_at)}`);
-  lines.push(
-    `Trạng thái: ${ORDER_STATUS_LABELS[order.order_status]} · ${PAYMENT_STATUS_LABELS[order.payment_status]}`
-  );
-  lines.push('------------------------------');
-  lines.push(`Khách hàng: ${order.customer_name}`);
-  lines.push(`SĐT: ${order.customer_phone}`);
-  if (order.customer_social) {
-    lines.push(`Facebook/Zalo: ${order.customer_social}`);
-  }
-  if (order.shipping_address) {
-    lines.push(`Địa chỉ: ${order.shipping_address}`);
-  }
-  lines.push('------------------------------');
+export function formatConfirmedOrderMessage(order: OrderRecord): string {
+  const lines = [
+    '🛍️ THÀNH QUẢ MỘT VÒNG LƯỢN TIỆM',
+    '',
+    `Mã đơn: ${order.order_id}${order.is_demo ? ' (Đơn thử nghiệm)' : ''}`,
+    `Ngày đặt: ${formatDateTimeVi(order.created_at)}`,
+    '',
+    '♡ Thông tin của mình',
+    `Tên: ${order.customer_name}`,
+    `SĐT: ${order.customer_phone}`,
+    `Facebook/Zalo: ${order.customer_social || '—'}`,
+    `Địa chỉ: ${order.shipping_address || '—'}`,
+  ];
 
+  if (order.customer_note) lines.push(`Ghi chú: ${order.customer_note}`);
+
+  lines.push('', '♡ Những món mình mê', '');
   order.items.forEach((item, index) => {
-    lines.push(`${index + 1}. ${item.product_name}`);
-    lines.push(`   Phân loại: ${item.variant_name}`);
     lines.push(
-      `   SL: ${item.quantity} x ${formatVnd(item.unit_price_vnd)} = ${formatVnd(item.line_total_vnd)}`
+      `${index + 1}. ${item.product_name}`,
+      `   • ${item.variant_name}`,
+      `   • ${item.quantity} × ${formatVnd(item.unit_price_vnd)} = ${formatVnd(item.line_total_vnd)}`,
     );
   });
 
-  lines.push('------------------------------');
-  lines.push(`Tổng số lượng: ${order.total_quantity} món`);
-  lines.push(`Tiền hàng: ${formatVnd(order.subtotal_vnd)}`);
+  lines.push('', '♡ Thiệt hại tạm tính',
+    `Tổng cộng: ${order.total_quantity} món`,
+    `Tiền hàng: ${formatVnd(order.subtotal_vnd)}`,
+  );
   if (order.shipping_fee_vnd > 0) {
-    lines.push(`Phí ship: ${formatVnd(order.shipping_fee_vnd)}`);
-    lines.push(`Tổng cộng: ${formatVnd(order.total_vnd)}`);
+    lines.push(`Phí ship: ${formatVnd(order.shipping_fee_vnd)}`, `Tổng thanh toán: ${formatVnd(order.total_vnd)}`);
   } else {
-    lines.push(`Thiệt hại tạm tính: ${formatVnd(order.subtotal_vnd)}`);
     lines.push('(Chưa tính phí đưa đồ ngon về tận nhà nha!)');
   }
 
-  if (order.customer_note) {
-    lines.push(`Ghi chú: ${order.customer_note}`);
-  }
-
-  lines.push('');
-  lines.push('Nhờ Emlee kiểm tra và xác nhận mã đơn này giúp mình nha!');
-
+  lines.push('',
+    `Trạng thái: ${ORDER_STATUS_LABELS[order.order_status]} · ${PAYMENT_STATUS_LABELS[order.payment_status]}`,
+    '', 'Mình chọn xong rồi, tới lượt Emlee nè! ♡',
+  );
   return lines.join('\n');
 }
 

@@ -41,7 +41,7 @@ export function HeroBanner({
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-12 sm:pt-14 sm:pb-16 lg:pt-16 lg:pb-20 relative">
           {/* Desktop Left Flank Stickers & Mini Candy Stamp */}
           <div
-            className="hidden md:flex flex-col items-center gap-5 absolute left-4 lg:left-8 top-12 lg:top-16 z-10 pointer-events-none"
+            className="hidden lg:flex flex-col items-center gap-5 absolute left-4 lg:left-8 top-12 lg:top-16 z-10 pointer-events-none"
             aria-hidden="false"
           >
             <div className="relative -rotate-12 -translate-x-1">
@@ -65,7 +65,7 @@ export function HeroBanner({
                   aria-hidden="true"
                   className="absolute -top-2.5 left-1/2 -translate-x-1/2 w-10 h-3.5 bg-[#F5B6C4]/95 border border-[#902E25]/15 rotate-2"
                 />
-                <div className="w-20 h-20 lg:w-24 lg:h-24 overflow-hidden rounded-[2px] bg-[#FCF0E4]">
+                <div className="w-29 h-29 xl:w-34 xl:h-34 overflow-hidden rounded-[2px] bg-[#FCF0E4]">
                   <ProductImage
                     src={snackB.images[0]?.url}
                     alt={snackB.name}
@@ -73,7 +73,7 @@ export function HeroBanner({
                     className="w-full h-full object-cover"
                   />
                 </div>
-                <span className="block mt-1.5 text-[10px] font-bold text-[#902E25] max-w-[82px] lg:max-w-[96px] truncate text-center">
+                <span className="block mt-1.5 text-[10px] font-bold text-[#902E25] max-w-29 xl:max-w-34 truncate text-center">
                   {snackB.brand}
                 </span>
               </button>
@@ -87,7 +87,7 @@ export function HeroBanner({
 
           {/* Desktop Right Flank Stickers & Mini Candy Stamp */}
           <div
-            className="hidden md:flex flex-col items-center gap-5 absolute right-4 lg:right-8 top-14 lg:top-16 z-10 pointer-events-none"
+            className="hidden lg:flex flex-col items-center gap-5 absolute right-4 lg:right-8 top-14 lg:top-16 z-10 pointer-events-none"
             aria-hidden="false"
           >
             <div className="flex items-center gap-2 rotate-6">
@@ -103,7 +103,7 @@ export function HeroBanner({
                 title={snackC.name}
                 className="pointer-events-auto group hero-hover-frame relative mt-2 rotate-[6deg] hover:rotate-[2deg] hover:scale-105 transition-transform duration-200 bg-[#F7E2B0] p-1.5 pb-4 rounded-[3px] border border-[#902E25]/20 shadow-sm focus-visible:outline-2 focus-visible:outline-[#902E25]"
               >
-                <div className="w-20 h-20 lg:w-24 lg:h-24 overflow-hidden rounded-[2px] bg-[#FAF3E7]">
+                <div className="w-29 h-29 xl:w-34 xl:h-34 overflow-hidden rounded-[2px] bg-[#FAF3E7]">
                   <ProductImage
                     src={snackC.images[0]?.url}
                     alt={snackC.name}
@@ -111,7 +111,7 @@ export function HeroBanner({
                     className="w-full h-full object-cover"
                   />
                 </div>
-                <span className="block mt-1.5 text-[10px] font-bold text-[#902E25] max-w-[82px] lg:max-w-[96px] truncate text-center">
+                <span className="block mt-1.5 text-[10px] font-bold text-[#902E25] max-w-29 xl:max-w-34 truncate text-center">
                   {snackC.brand}
                 </span>
                 <SafetyPinSticker className="hero-sticker hero-sticker-late w-7 h-7 absolute -bottom-3 -right-3 rotate-12 pointer-events-none" />
@@ -140,7 +140,7 @@ export function HeroBanner({
               </div>
 
               {/* Compact Tilted Blue-Framed Photo Stamp with Safety Pin (like top-right of reference cover) */}
-              {snackA && (
+              {snackA ? (
                 <button
                   type="button"
                   onClick={() => onOpenProduct(snackA)}
@@ -149,7 +149,7 @@ export function HeroBanner({
                   className="group hero-hover-frame relative rotate-[5deg] hover:rotate-[1deg] hover:scale-105 transition-transform duration-200 bg-[#902E25] p-1.5 sm:p-2 rounded-[3px] shadow-sm focus-visible:outline-2 focus-visible:outline-[#902E25]"
                 >
                   <SafetyPinSticker className="hero-sticker hero-sticker-late w-7 h-7 sm:w-8 sm:h-8 absolute -top-3.5 -left-3.5 -rotate-12 pointer-events-none" />
-                  <div className="w-16 h-16 sm:w-20 sm:h-20 overflow-hidden rounded-[2px] bg-[#FAF3E7]">
+                  <div className="w-20 h-20 sm:w-25 sm:h-25 xl:w-28 xl:h-28 overflow-hidden rounded-[2px] bg-[#FAF3E7]">
                     <ProductImage
                       src={snackA.images[0]?.url}
                       alt={snackA.name}
@@ -158,6 +158,8 @@ export function HeroBanner({
                     />
                   </div>
                 </button>
+              ) : (
+                <span aria-hidden="true" className="w-23 h-23 sm:w-29 sm:h-29 xl:w-32 xl:h-32" />
               )}
             </div>
 
@@ -189,7 +191,7 @@ export function HeroBanner({
             </div>
 
             {/* Mobile-only playful sticker & mini-candy strip (so mobile never looks bare or crowded) */}
-            <div className="md:hidden mt-5 flex items-center justify-center gap-3.5">
+            <div className="lg:hidden mt-5 flex items-center justify-center gap-3.5">
               <CandySticker className="hero-sticker w-11 h-8 -rotate-12" />
               {snackB && (
                 <button
@@ -198,7 +200,7 @@ export function HeroBanner({
                   aria-label={`Xem nhanh ${snackB.name}`}
                   className="hero-hover-frame -rotate-6 bg-[#FAF3E7] p-1 rounded-[3px] border border-[#902E25]/20 shadow-xs"
                 >
-                  <div className="w-12 h-12 overflow-hidden rounded-[2px]">
+                  <div className="w-15 h-15 overflow-hidden rounded-[2px]">
                     <ProductImage
                       src={snackB.images[0]?.url}
                       alt={snackB.name}
@@ -215,7 +217,7 @@ export function HeroBanner({
                   aria-label={`Xem nhanh ${snackC.name}`}
                   className="hero-hover-frame rotate-6 bg-[#F5B6C4] p-1 rounded-[3px] border border-[#902E25]/20 shadow-xs"
                 >
-                  <div className="w-12 h-12 overflow-hidden rounded-[2px]">
+                  <div className="w-15 h-15 overflow-hidden rounded-[2px]">
                     <ProductImage
                       src={snackC.images[0]?.url}
                       alt={snackC.name}

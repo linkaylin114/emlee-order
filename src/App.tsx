@@ -51,8 +51,11 @@ export default function App() {
   const pendingOrder = useRef<{ key: string; id: string } | null>(null);
 
   // Storefront catalog state
-  const [catalog, setCatalog] = useState<CatalogPayload>(() => getDemoCatalogPayload());
-  const [catalogSyncStatus, setCatalogSyncStatus] = useState<'idle' | 'loading' | 'error'>('idle');
+  const [catalog, setCatalog] = useState<CatalogPayload>(() => {
+    const initial = getDemoCatalogPayload();
+    return { ...initial, products: [], categories: [], collections: [], meta: { ...initial.meta, isDemoData: false } };
+  });
+  const [catalogSyncStatus, setCatalogSyncStatus] = useState<'idle' | 'loading' | 'error'>('loading');
 
   // Catalog filter & sort states
   const [activeCategoryId, setActiveCategoryId] = useState<string>('all');
@@ -100,9 +103,8 @@ export default function App() {
       const res = await fetch('/api/catalog', { signal });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = (await res.json()) as CatalogPayload | null;
-      if (data && Array.isArray(data.products)) {
-        setCatalog(data);
-      }
+      if (!data || !Array.isArray(data.products)) throw new Error('Invalid catalog');
+      setCatalog(data);
       setCatalogSyncStatus('idle');
     } catch (err) {
       if (err instanceof DOMException && err.name === 'AbortError') return;
@@ -285,7 +287,7 @@ export default function App() {
                 className="mb-4 px-4 py-2.5 bg-[#F5B6C4]/65 border border-[#902E25]/20 rounded-[4px] flex flex-wrap items-center justify-between gap-2 text-xs text-[#902E25]"
               >
                 <span>
-                  Chưa thể đồng bộ lại danh mục từ máy chủ — đang hiển thị danh mục mẫu dự phòng.
+                  Chưa tải được danh mục từ máy chủ. Bạn thử tải lại nhé.
                 </span>
                 <button
                   type="button"
@@ -316,7 +318,9 @@ export default function App() {
             />
 
             {/* Product Grid: 2 mobile · 3 tablet · 4–5 desktop */}
-            {catalog.products.length === 0 ? (
+            {catalog.products.length === 0 && catalogSyncStatus === 'loading' ? (
+              <p role="status" className="my-10 text-center text-sm text-[#795149]">Đang tải sản phẩm…</p>
+            ) : catalog.products.length === 0 ? (
               <div className="mt-8 bg-[#FFF8ED] border border-[#902E25]/20 rounded-[5px] px-6 py-12 text-center">
                 <p className="text-xl font-extrabold text-[#902E25]">
                   Kệ hàng đang được cập nhật món mới!
