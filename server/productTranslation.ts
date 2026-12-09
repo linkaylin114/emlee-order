@@ -53,8 +53,9 @@ const messages: Record<TranslationErrorCode, string> = {
   unavailable: 'Không kết nối được Gemini lúc này. Dữ liệu gốc được giữ nguyên, hãy thử lại sau.',
 };
 
-function failure(code: TranslationErrorCode, retryAfterSeconds?: number): TranslationOutcome {
-  return { translations: null, uncertain: [], cached: [], error: { code, message: messages[code], retryAfterSeconds } };
+function failure(code: TranslationErrorCode, retryAfterSeconds?: number, detail?: string): TranslationOutcome {
+  const message = detail ? `${messages[code]} (Chi tiết: ${detail})` : messages[code];
+  return { translations: null, uncertain: [], cached: [], error: { code, message, retryAfterSeconds } };
 }
 
 // ---- Configuration -------------------------------------------------------------------------
@@ -206,6 +207,24 @@ async function callGemini(model: string, key: string, source: Record<string, str
   return parsed as Record<string, unknown>;
 }
 
+/** Short, key-free diagnostic for admins ("HTTP 404 NOT_FOUND: models/... is not found"). */
+function describeError(error: unknown, key: string): string {
+  let text: string;
+  if (error instanceof GeminiHttpError) {
+    let reason = '';
+    try {
+      const parsed = JSON.parse(error.body) as { error?: { status?: string; message?: string } };
+      reason = [parsed.error?.status, parsed.error?.message].filter(Boolean).join(': ');
+    } catch { /* body was not JSON */ }
+    text = `HTTP ${error.status}${reason ? ` ${reason}` : ''}`;
+  } else if (error instanceof Error) {
+    text = `${error.name}: ${error.message}`;
+  } else {
+    text = 'lỗi không xác định';
+  }
+  return text.split(key).join('***').replace(/AIza[\w-]{10,}/g, '***').replace(/\s+/g, ' ').slice(0, 200);
+}
+
 function classify(error: unknown): { code: TranslationErrorCode; retryAfter?: number } {
   if (error instanceof GeminiHttpError) {
     if (error.status === 429) return { code: 'quota', retryAfter: error.retryAfter };
@@ -271,8 +290,9 @@ export async function translateCatalogFields(
   if (!result) {
     const { code, retryAfter } = classify(lastError);
     if (code === 'quota') quotaBlockedUntil = Date.now() + (retryAfter ?? 60) * 1000;
-    console.error(`Product translation failed (${code})`);
-    return failure(code, code === 'quota' ? retryAfter ?? 60 : undefined);
+    const detail = describeError(lastError, key);
+    console.error(`Product translation failed (${code}): ${detail}`);
+    return failure(code, code === 'quota' ? retryAfter ?? 60 : undefined, code === 'unavailable' || code === 'bad_response' ? detail : undefined);
   }
 
   const reported = Array.isArray(result.uncertain) ? result.uncertain : [];
