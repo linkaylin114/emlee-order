@@ -5,6 +5,7 @@
 
 ## Chưa phát hành
 
+- Nhánh `fix/gemini-model-3-5` (2026-12-10): đổi model dịch mặc định sang `gemini-3.5-flash-lite` vì `gemini-2.5-flash` trả 404 "no longer available to new users" khi chạy production.
 - Nhánh `feature/gemini-translation` (2026-12-09), **chưa merge/deploy**:
   - **Tính năng mới:** dịch sản phẩm bằng Gemini ở backend (một request gom trường + SKU, JSON có cấu trúc), nút Dịch lại từng mục/toàn bộ, cache, cảnh báo mục cần kiểm tra, không ghi đè mục chỉnh tay.
   - **Bảo mật/ổn định:** đọc secret `EMLEE_TRANS`; giới hạn kích thước & tần suất; xử lý lỗi key/quota/timeout/JSON; chỉ gửi văn bản sản phẩm.

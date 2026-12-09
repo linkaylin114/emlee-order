@@ -57,11 +57,11 @@ await test('GEMINI_API_KEY works as local fallback', async () => {
   assert.ok((await translateCatalogFields(fields)).translations);
 });
 
-await test('one batched request; key only in header; model flash-lite; structured schema', async () => {
+await test('one batched request; key only in header; model 3.5 flash-lite; structured schema', async () => {
   handler = () => geminiReply({ name: 'Dâu tây sấy lạnh Three Squirrels 250 g', brand: 'Three Squirrels', shelf_life: '180 ngày', uncertain: [] });
   const result = await translateCatalogFields(fields, [], { actor: 'a@example.com' });
   assert.equal(calls.length, 1);
-  assert.match(calls[0].url, /models\/gemini-2\.5-flash-lite:generateContent$/);
+  assert.match(calls[0].url, /models\/gemini-3\.5-flash-lite:generateContent$/);
   assert.equal(calls[0].headers['x-goog-api-key'], FAKE_KEY);
   assert.ok(!calls[0].url.includes(FAKE_KEY) && !calls[0].body.includes(FAKE_KEY));
   const body = JSON.parse(calls[0].body);
@@ -69,7 +69,7 @@ await test('one batched request; key only in header; model flash-lite; structure
   assert.deepEqual(Object.keys(body.generationConfig.responseSchema.properties).sort(), ['brand', 'name', 'shelf_life', 'uncertain']);
   assert.equal(result.translations?.brand, 'Three Squirrels');
   assert.deepEqual(result.uncertain, []);
-  assert.equal(result.model, 'gemini-2.5-flash-lite');
+  assert.equal(result.model, 'gemini-3.5-flash-lite');
 });
 
 await test('only whitelisted product fields are sent (no customer/order data)', async () => {
@@ -173,12 +173,12 @@ await test('5xx -> unavailable', async () => {
   assert.equal((await translateCatalogFields(fields)).error?.code, 'unavailable');
 });
 
-await test('unknown primary model (404) falls back to gemini-2.5-flash', async () => {
+await test('unknown primary model (404) falls back to gemini-2.5-flash-lite', async () => {
   process.env.GEMINI_PRODUCT_TRANSLATION_MODEL = 'gemini-old-model';
   handler = (call) => call.url.includes('gemini-old-model') ? new Response('{}', { status: 404 })
     : geminiReply({ name: 'Dâu tây 250 g', brand: 'Three Squirrels', shelf_life: '180 ngày', uncertain: [] });
   const result = await translateCatalogFields(fields);
-  assert.equal(result.model, 'gemini-2.5-flash');
+  assert.equal(result.model, 'gemini-2.5-flash-lite');
   assert.equal(calls.length, 2);
 });
 
@@ -186,7 +186,7 @@ await test('malicious model env value is ignored', async () => {
   process.env.GEMINI_PRODUCT_TRANSLATION_MODEL = 'x/../../evil?key=1';
   handler = () => geminiReply({ name: 'Dâu tây 250 g', brand: 'Three Squirrels', shelf_life: '180 ngày', uncertain: [] });
   await translateCatalogFields(fields);
-  assert.match(calls[0].url, /models\/gemini-2\.5-flash-lite:generateContent$/);
+  assert.match(calls[0].url, /models\/gemini-3\.5-flash-lite:generateContent$/);
 });
 
 await test('rate limit: 9th non-cached request in a minute by one admin is refused locally', async () => {

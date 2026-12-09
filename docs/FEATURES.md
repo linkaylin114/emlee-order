@@ -75,7 +75,7 @@
 - **Bảo mật:** khóa chỉ ở backend (secret `EMLEE_TRANS`; fallback `GEMINI_API_KEY` cho `.env` local); endpoint yêu cầu quyền admin; chỉ 7 trường sản phẩm + tên phân loại được gửi (không dữ liệu khách/đơn); giới hạn 20.000 ký tự, ≤ 100 phân loại; giới hạn tần suất 8 yêu cầu/phút/admin, 60/giờ/admin, 12/phút toàn hệ thống (theo từng isolate Worker — best effort); khi gặp 429 server tạm dừng gọi Gemini theo `Retry-After`.
 - **Lỗi → thông báo tiếng Việt, dữ liệu gốc giữ nguyên, vẫn dùng bản nháp từ điển cục bộ:** chưa cấu hình khóa, khóa sai, hết quota, quá nhanh, timeout (20 s), JSON không hợp lệ, Gemini không khả dụng.
 - **File:** `server/productTranslation.ts`, `worker.ts`, `server.ts`, `src/components/admin/AdminCatalog.tsx` (`translateProduct`), `ImageImportPanel.tsx`, `translationCache.ts`, `scripts/check-product-translation.ts`.
-- **Model:** mặc định `gemini-2.5-flash-lite`, tự thử `gemini-2.5-flash` nếu model không tồn tại (404); ghi đè bằng `GEMINI_PRODUCT_TRANSLATION_MODEL`. Model nào còn Free tier vào thời điểm deploy: **[CẦN XÁC MINH]**.
+- **Model:** mặc định `gemini-3.5-flash-lite`, tự thử `gemini-2.5-flash-lite` nếu model không tồn tại (404); ghi đè bằng `GEMINI_PRODUCT_TRANSLATION_MODEL`. Model nào còn Free tier vào thời điểm deploy: **[CẦN XÁC MINH]**.
 - **Giới hạn:** không dùng được hết Free tier nếu hạn mức Google thay đổi; giới hạn tần suất không chia sẻ giữa các isolate; chưa thử bằng khóa thật và giao diện thật (xem HANDOFF).
 
 ## C. Hệ thống / nền tảng

@@ -14,7 +14,7 @@
 - **Đã làm:** backend gọi Gemini REST với secret `EMLEE_TRANS` (fallback `GEMINI_API_KEY`); một request gom mọi trường + SKU, JSON có cấu trúc; kiểm tra số liệu/chữ Hán; cache (trình duyệt + Worker); giới hạn kích thước/tần suất; xử lý lỗi khóa/quota/timeout/JSON; UI dịch lại từng mục/toàn bộ, không ghi đè mục chỉnh tay. Chi tiết: [FEATURES.md](FEATURES.md) B7, [HANDOFF.md](HANDOFF.md).
 - **Còn lại để đóng nhiệm vụ:**
   1. Merge/deploy nhánh (cần người dùng duyệt) rồi thử trên production theo [DEPLOYMENT.md](DEPLOYMENT.md) mục 7b.
-  2. Xác nhận model `gemini-2.5-flash-lite` (hoặc `gemini-2.5-flash`) còn Free tier khi chạy thật; nếu không, đặt `GEMINI_PRODUCT_TRANSLATION_MODEL`.
+  2. Model `gemini-3.5-flash-lite` (Free tier theo tài liệu Google, 2026-12-10; `gemini-2.5-flash` đã ngừng cho người dùng mới) — xác nhận chạy thật khi chạy thật; nếu không, đặt `GEMINI_PRODUCT_TRANSLATION_MODEL`.
   3. Xác nhận `process.env.EMLEE_TRANS` có giá trị trong Worker (nếu không: thông báo "Chưa cấu hình khóa Gemini" sẽ hiện).
   4. Đọc điều khoản dữ liệu hiện hành của Free tier (nội dung gửi đi chỉ là văn bản sản phẩm).
 - **Tiêu chí hoàn thành:** dịch thành công bằng Gemini trên production được người dùng xác nhận; lỗi key/quota hiển thị rõ; dịch lại không ghi đè mục chỉnh tay; không có secret trong Git.
