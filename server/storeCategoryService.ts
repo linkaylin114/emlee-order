@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { readFileSync, renameSync, writeFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { catalogFilePath } from './catalogFiles';
 import { STORE_CATEGORIES } from '../src/data/storeCategories';
 import type { CategoryRow } from '../src/types/catalog';
 
-const categoryPath = fileURLToPath(new URL('../.catalog-categories.json', import.meta.url));
+const categoryPath = catalogFilePath('.catalog-categories.json');
 
 export function getStoreCategories(): CategoryRow[] {
   try {

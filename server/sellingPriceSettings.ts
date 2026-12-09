@@ -1,8 +1,8 @@
 import { readFileSync, renameSync, writeFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { catalogFilePath } from './catalogFiles';
 import { SHEET_PRICE_SETTINGS, type SellingPriceSettings } from '../src/utils/sellingPriceEstimate';
 
-const settingsPath = fileURLToPath(new URL('../.catalog-price-settings.json', import.meta.url));
+const settingsPath = catalogFilePath('.catalog-price-settings.json');
 type SettingKey = keyof SellingPriceSettings;
 
 function parseSettings(input: unknown): SellingPriceSettings | null {

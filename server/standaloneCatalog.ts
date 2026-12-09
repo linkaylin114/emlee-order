@@ -3,7 +3,7 @@ import { applyProductUpdate, validateManualUpdate } from './manualCatalog';
 import { getStoreCategories } from './storeCategoryService';
 import { randomUUID } from 'node:crypto';
 import { readFileSync, renameSync, writeFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { catalogFilePath } from './catalogFiles';
 import { getDemoCatalogPayload } from '../src/data/demoCatalog';
 import type { CatalogPayload, CatalogProduct, CollectionRow, ManualProductUpdate } from '../src/types/catalog';
 
@@ -20,7 +20,7 @@ interface StandaloneProduct {
   image?: { mime: string; base64: string };
 }
 
-const storePath = fileURLToPath(new URL('../.catalog-standalone.json', import.meta.url));
+const storePath = catalogFilePath('.catalog-standalone.json');
 
 function readProducts(): StandaloneProduct[] {
   try {

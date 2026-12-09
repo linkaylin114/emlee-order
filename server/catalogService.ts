@@ -1,3 +1,4 @@
+import { catalogFile } from './catalogFiles';
 import { readFileSync } from 'node:fs';
 import type { CatalogPayload, RawSheetTables } from '../src/types/catalog';
 import { hydrateCatalog } from '../src/data/demoCatalog';
@@ -51,7 +52,7 @@ export function primeLiveCatalogCache(
 
 function readPublishedCatalog(): CatalogPayload | undefined {
   try {
-    const file = readFileSync(new URL('../.catalog-published/catalog.json', import.meta.url), 'utf8');
+    const file = readFileSync(catalogFile('.catalog-published/catalog.json'), 'utf8');
     return JSON.parse(file) as CatalogPayload;
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined;

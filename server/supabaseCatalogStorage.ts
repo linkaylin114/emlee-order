@@ -1,3 +1,4 @@
+import { catalogFile as file } from './catalogFiles';
 import { access, mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
@@ -11,7 +12,6 @@ const mime = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'i
 type Snapshot = { files: Partial<Record<typeof stateFiles[number], unknown>>; media: string[] };
 type Row = { snapshot: Snapshot; revision: number };
 
-const file = (relative: string) => new URL(`../${relative}`, import.meta.url);
 let current: Row | undefined;
 let writes: Promise<unknown> = Promise.resolve();
 
@@ -87,6 +87,10 @@ async function restore(snapshot: Snapshot) {
     if (!response.ok) throw new Error(`Could not restore catalog image (${response.status}).`);
     await atomicWrite(destination, Buffer.from(await response.arrayBuffer()));
   });
+  await restoreFiles(snapshot);
+}
+
+async function restoreFiles(snapshot: Snapshot) {
   for (const name of stateFiles) {
     if (Object.hasOwn(snapshot.files, name)) await atomicWrite(file(name), JSON.stringify(snapshot.files[name]));
     else await rm(file(name), { force: true });
@@ -159,4 +163,22 @@ export async function saveCatalogChange<T>(save: () => T): Promise<T> {
   });
   writes = task.catch(() => undefined);
   return task;
+}
+
+export async function readWorkerCatalogState() {
+  const row = await remoteState();
+  if (!row) throw new Error('Supabase catalog is missing.');
+  await restoreFiles(row.snapshot);
+  return row;
+}
+
+export async function persistWorkerCatalogState(previous: Row) {
+  const snapshot = await readSnapshot();
+  snapshot.media = [...new Set([...previous.snapshot.media, ...snapshot.media])];
+  await persist(snapshot, previous);
+}
+
+export function workerCatalogImage(kind: 'editor' | 'published', name: string) {
+  if (!mediaPattern.test(name)) return new Response(null, { status: 404 });
+  return request(`${storageEndpoint}/authenticated/${bucket}/${kind}/${name}`);
 }

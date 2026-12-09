@@ -13,3 +13,5 @@ coverage/
 .catalog-categories.json*
 .catalog-editor-images/
 .catalog-price-settings.json*
+
+.wrangler/

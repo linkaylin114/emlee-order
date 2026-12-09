@@ -1,9 +1,9 @@
 import { createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { catalogFilePath } from './catalogFiles';
 import path from 'node:path';
 
-export const editorImageDirectory = fileURLToPath(new URL('../.catalog-editor-images/', import.meta.url));
+export const editorImageDirectory = catalogFilePath('.catalog-editor-images/');
 
 export function parseImage(value: unknown): { mime: string; base64: string } | null {
   if (typeof value !== 'string' || value.length > 1_400_000) return null;

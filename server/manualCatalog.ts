@@ -1,12 +1,12 @@
 import { readFileSync, renameSync, writeFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { catalogFilePath } from './catalogFiles';
 import { getStoreCategories } from './storeCategoryService';
 import { DEMO_IMAGES } from '../src/data/demoCatalog';
 import { parseImage, storeEditorImage } from './catalogEditorMedia';
 import type { CatalogPayload, CatalogProduct, CollectionRow, ManualProductUpdate, VariantRow } from '../src/types/catalog';
 
 type UpdateStore = Record<string, ManualProductUpdate>;
-const storePath = fileURLToPath(new URL('../.catalog-overrides.json', import.meta.url));
+const storePath = catalogFilePath('.catalog-overrides.json');
 
 function readUpdates(): UpdateStore {
   try {
