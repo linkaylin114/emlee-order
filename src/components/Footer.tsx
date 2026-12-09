@@ -55,10 +55,10 @@ const TICKET_STYLES = [
 export function Footer({ settings, meta, onOpenAdmin }: FooterProps) {
   const zaloNumber = settings.contact_zalo.replace(/[^0-9]/g, '');
   const orderSteps = [
-    { num: '01', label: 'CHỌN MÓN', text: settings.order_guide_step_1 },
-    { num: '02', label: 'BỎ VÀO GIỎ', text: settings.order_guide_step_2 },
-    { num: '03', label: 'GỬI ĐƠN', text: 'Điền thông tin liên hệ và bấm “Gửi đơn cho Emlee”. Giữ mã đơn để tiện hỏi lại nhé!' },
-    { num: '04', label: 'NHẬN BÁNH', text: settings.order_guide_step_4 },
+    { num: '01', label: 'CHỌN MÓN', text: 'Lượn một vòng nhà Emlee, chọn món ưng ý, đúng vị, đúng size rồi bỏ giỏ thôi!' },
+    { num: '02', label: 'BỎ GIỎ', text: 'Check lại giỏ hàng, thêm bớt số lượng và để lại lời nhắn nếu cần nha.' },
+    { num: '03', label: 'GỬI ĐƠN', text: 'Điền thông tin, bấm gửi đơn. Nhớ copy đơn nhắn Emlee để chốt nhanh gọn lẹ nhé!' },
+    { num: '04', label: 'NHẬN BÁNH', text: <>Emlee xác nhận đơn, hàng về là báo ngay. Chờ đồ ngon khoảng <strong>10–15 ngày</strong> nha!</> },
   ];
 
   return (
@@ -218,12 +218,12 @@ export function Footer({ settings, meta, onOpenAdmin }: FooterProps) {
                   <div className="flex items-center gap-2">
                     <AsteriskFlowerSticker color="#85ACCF" className="w-7 h-7 -rotate-12 shrink-0" />
                     <div className="rotate-[2deg] bg-[#F5B6C4] text-[#902E25] rounded-full px-4 py-1.5">
-                      <span className="font-script text-lg leading-none">emlee order.</span>
+                      <span className="font-script text-lg leading-none">emlee order</span>
                     </div>
                   </div>
 
                   <div className="mt-3.5 -rotate-1 inline-block bg-[#5278A6] text-white px-3.5 py-1.5 rounded-[3px] text-xs font-bold tracking-wide">
-                    · good finds for good vibes
+                    good finds for good vibes
                   </div>
 
                   <p className="mt-3 text-xs leading-relaxed text-[#795149]">
@@ -248,7 +248,7 @@ export function Footer({ settings, meta, onOpenAdmin }: FooterProps) {
       {/* Compact Warm Chocolate Footer Bar */}
       <div className="bg-[#902E25] text-[#FAF3E7]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-[#FAF3E7]/80">
-          <p>© {new Date().getFullYear()} Emlee Order · good finds for good vibes</p>
+          <p className="flex flex-wrap gap-x-2"><span>© {new Date().getFullYear()} Emlee Order</span><span>good finds for good vibes</span></p>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
             {meta.isDemoData && <span>Dữ liệu mẫu kiểm tra giao diện</span>}
             {onOpenAdmin && (

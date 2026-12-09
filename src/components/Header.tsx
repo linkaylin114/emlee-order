@@ -53,7 +53,7 @@ export function Header({
             >
               emlee{' '}
               <span className="font-script text-[22px] sm:text-[25px] text-[#902E25]">
-                order.
+                order
               </span>
             </a>
           </div>

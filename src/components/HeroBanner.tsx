@@ -179,7 +179,7 @@ export function HeroBanner({
               />
               <div className="relative z-10 rotate-[2deg] bg-[#F5B6C4] text-[#902E25] rounded-full px-6 py-2 sm:px-8 sm:py-2.5 shadow-[0_2px_0_rgba(125,43,37,0.08)]">
                 <span className="text-xs sm:text-sm font-bold tracking-wide">
-                  emlee order. · bánh kẹo & socola nội địa Trung
+                  emlee order · bánh kẹo & socola nội địa Trung
                 </span>
               </div>
               <HeartSticker

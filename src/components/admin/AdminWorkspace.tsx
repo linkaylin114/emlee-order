@@ -54,7 +54,7 @@ export function AdminWorkspace({ admin, pathname, navigate }: AdminWorkspaceProp
     <div className="min-h-screen bg-[#f7f1ea] text-[#412e24] lg:grid lg:grid-cols-[208px_minmax(0,1fr)]">
       <aside className="border-b border-[#e5d7c9] bg-[#3b281e] p-4 text-[#fff7ed] lg:min-h-screen lg:border-b-0 lg:p-5">
         <a href="/admin" onClick={(event) => go(event, '/admin')} className="block text-xl font-extrabold">
-          emlee <span className="font-editorial italic text-[#f6be9b]">order.</span>
+          emlee <span className="font-editorial italic text-[#f6be9b]">order</span>
         </a>
         <nav aria-label="Menu quản trị" className="mt-4 flex flex-wrap gap-1.5 text-sm font-semibold lg:mt-9 lg:flex-col">
           {(Object.keys(menu) as AdminSection[]).map((key) => {
