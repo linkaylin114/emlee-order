@@ -75,7 +75,7 @@ Chỉ ghi **tên và mục đích** (đặt bằng `wrangler secret put <TÊN>` 
 | `ADMIN_GOOGLE_EMAILS` | Biến/Secret | Có (admin) | Danh sách email Google được vào Admin, phân tách bằng dấu phẩy |
 | `EMLEE_TRANS` | **Secret** | Chỉ khi dùng dịch tự động | **Khóa Gemini (Free tier) — tên secret production.** Code đọc tên này trước tiên |
 | `GEMINI_API_KEY` | Secret/`.env` | Không | Phương án dự phòng (hữu ích cho `.env` local). Placeholder `MY_GEMINI_API_KEY` bị coi là chưa cấu hình |
-| `GEMINI_PRODUCT_TRANSLATION_MODEL` | Biến | Không | Ghi đè model dịch (mặc định `gemini-2.5-flash-lite`, dự phòng `gemini-2.5-flash`); chỉ nhận chữ/số/`.`/`-` |
+| `GEMINI_PRODUCT_TRANSLATION_MODEL` | Biến | Không | Ghi đè model dịch (mặc định `gemini-3.5-flash-lite`, dự phòng `gemini-2.5-flash-lite`); chỉ nhận chữ/số/`.`/`-` |
 | `EMLEE_WORKER` | Biến (`wrangler.jsonc`) | Có | Đặt `1` trong Worker |
 | `CATALOG_DATA_SOURCE` | Biến (`wrangler.jsonc`) | — | `demo` hoặc `google_sheets` |
 | `APP_URL` | Biến | Không | Có trong `.env.example`; **[CẦN XÁC MINH]** có được code dùng không |

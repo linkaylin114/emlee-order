@@ -13,7 +13,7 @@
 | Backend dev/Node | Express 4 `server.ts` (dev: Vite middleware; production-node: phục vụ `dist/`) | `server.ts` |
 | Database/Storage | Supabase (PostgREST + Storage) gọi bằng `fetch`, **không** dùng SDK | `server/supabaseCatalogStorage.ts` |
 | Auth admin | Firebase Authentication (Google sign-in) ở client; server xác minh token | `AdminAccess.tsx`, `worker.ts`, `server/adminAuth.ts` |
-| AI dịch | Gemini REST (`generativelanguage.googleapis.com`, bằng `fetch`, không dùng SDK), model mặc định `gemini-2.5-flash-lite` | `server/productTranslation.ts` |
+| AI dịch | Gemini REST (`generativelanguage.googleapis.com`, bằng `fetch`, không dùng SDK), model mặc định `gemini-3.5-flash-lite` | `server/productTranslation.ts` |
 | Ngôn ngữ | TypeScript (`tsc --noEmit` làm lint), `tsx` chạy dev | `package.json` |
 
 Dependencies không còn thấy dùng (di sản): `@google/genai` (từ khi dịch gọi REST trực tiếp; để nguyên, xem TODO P2-6); `firebase-admin` chỉ dùng ở `server/adminAuth.ts` (Express); `firebase` (client) dùng cho đăng nhập admin. Không có gói test. Phiên bản cụ thể: xem `package.json` (không có lockfile ở nhánh này).
