@@ -174,7 +174,7 @@ export function HeroBanner({
             </h1>
 
             {/* Tilted Butter-Yellow Oval Name Stamp with 6-Petal Asterisk Flower */}
-            <div className="mt-4 sm:mt-5 inline-flex items-center justify-center relative">
+            <div className="hero-tagline-float mt-4 sm:mt-5 inline-flex items-center justify-center relative">
               <AsteriskFlowerSticker
                 color="#85ACCF"
                 className="hero-sticker hero-sticker-spark w-7 h-7 sm:w-9 sm:h-9 -mr-3 -mt-5 relative z-20 -rotate-12 shrink-0"
