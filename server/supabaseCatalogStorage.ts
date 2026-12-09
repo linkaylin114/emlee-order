@@ -73,14 +73,20 @@ async function atomicWrite(destination: URL, bytes: Buffer | string) {
   await rename(temporary, destination);
 }
 
+async function transferMedia(keys: string[], transfer: (key: string) => Promise<void>) {
+  for (let offset = 0; offset < keys.length; offset += 6) {
+    await Promise.all(keys.slice(offset, offset + 6).map(transfer));
+  }
+}
+
 async function restore(snapshot: Snapshot) {
-  for (const key of snapshot.media) {
+  await transferMedia(snapshot.media, async (key) => {
     const destination = mediaPath(key);
-    if (await access(destination).then(() => true, () => false)) continue;
+    if (await access(destination).then(() => true, () => false)) return;
     const response = await request(`${storageEndpoint}/authenticated/${bucket}/${key}`);
     if (!response.ok) throw new Error(`Could not restore catalog image (${response.status}).`);
     await atomicWrite(destination, Buffer.from(await response.arrayBuffer()));
-  }
+  });
   for (const name of stateFiles) {
     if (Object.hasOwn(snapshot.files, name)) await atomicWrite(file(name), JSON.stringify(snapshot.files[name]));
     else await rm(file(name), { force: true });
@@ -95,8 +101,7 @@ async function remoteState(): Promise<Row | undefined> {
 
 async function persist(snapshot: Snapshot, previous?: Row) {
   const uploaded = new Set(previous?.snapshot.media);
-  for (const key of snapshot.media) {
-    if (uploaded.has(key)) continue;
+  await transferMedia(snapshot.media.filter((key) => !uploaded.has(key)), async (key) => {
     const extension = key.split('.').at(-1) as keyof typeof mime;
     const response = await request(`${storageEndpoint}/${bucket}/${key}`, {
       method: 'POST',
@@ -104,7 +109,7 @@ async function persist(snapshot: Snapshot, previous?: Row) {
       body: new Uint8Array(await readFile(mediaPath(key))),
     });
     if (!response.ok) throw new Error(`Could not upload catalog image (${response.status}).`);
-  }
+  });
   const revision = (previous?.revision ?? 0) + 1;
   const query = previous ? `?id=eq.catalog&revision=eq.${previous.revision}` : '';
   const response = await request(stateEndpoint + query, {
