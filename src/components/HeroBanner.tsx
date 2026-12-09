@@ -251,7 +251,7 @@ export function HeroBanner({
       <div className="bg-[#F7E2B0] border-t border-[#902E25]/15 py-3 px-4">
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-xs sm:text-[13px] font-semibold text-[#902E25]">
           <span className="whitespace-nowrap">Khách đến chơi nhà</span>
-          <span aria-hidden="true" className="text-[#5278A6] text-base leading-none">✳</span>
+          <AsteriskFlowerSticker color="#85ACCF" className="h-4 w-4 shrink-0 -rotate-12 sm:h-5 sm:w-5" />
           <span className="whitespace-nowrap">Không trà cũng bánh</span>
         </div>
       </div>
