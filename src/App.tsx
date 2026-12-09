@@ -9,7 +9,7 @@ import { submitOrder } from './hooks/useOrders';
 import { Header } from './components/Header';
 import { HeroBanner } from './components/HeroBanner';
 import { CatalogToolbar } from './components/CatalogToolbar';
-import { ProductCard } from './components/ProductCard';
+import { ProductGrid } from './components/ProductGrid';
 import { ProductDetailModal } from './components/ProductDetailModal';
 import { CartDrawer } from './components/CartDrawer';
 import { OrderSuccessModal } from './components/OrderSuccessModal';
@@ -339,15 +339,11 @@ export default function App() {
                 </button>
               </div>
             ) : filteredProducts.length > 0 ? (
-              <div className="mt-6 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-5">
-                {filteredProducts.map((product) => (
-                  <ProductCard
-                    key={product.product_id}
-                    product={product}
-                    onOpenDetail={setSelectedProduct}
-                  />
-                ))}
-              </div>
+              <ProductGrid
+                key={JSON.stringify([activeCategoryId, activeBrand, searchQuery, sortBy])}
+                products={filteredProducts}
+                onOpenDetail={setSelectedProduct}
+              />
             ) : (
               <div className="mt-8 bg-[#F5B6C4]/35 border border-[#902E25]/20 rounded-[5px] px-6 py-12 text-center">
                 <p className="text-xl font-extrabold text-[#902E25]">
