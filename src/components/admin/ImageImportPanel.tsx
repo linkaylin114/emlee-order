@@ -155,7 +155,7 @@ export function ImageImportPanel({ capacity, priceSettings, busy, onReadDrive, o
     setSelectedFields(fields.filter((field) => draft[field] && !/\p{Script=Han}/u.test(draft[field]!)));
     setDetailNotice(htmlText === undefined
       ? 'Gợi ý lấy từ tên thư mục. Hãy chọn file HTML sản phẩm để đọc phân loại và thông tin chi tiết.'
-      : partial ? 'Một số từ còn bằng tiếng Trung. Hãy chỉnh bản dịch trước khi thêm phân loại.'
+      : partial ? 'Một số từ còn bằng tiếng Trung. Hãy chỉnh các mục còn chữ Trung trước khi điền vào sản phẩm.'
       : 'Kiểm tra bản dịch và chọn nội dung bạn muốn điền.');
   }
 
@@ -184,10 +184,14 @@ export function ImageImportPanel({ capacity, priceSettings, busy, onReadDrive, o
     setDetailNotice('Đã điền phân loại vào form. Kiểm tra giá ước tính, điền giá còn thiếu rồi lưu sản phẩm.');
   }
 
+  function readyToApply(value: string | undefined) {
+    return Boolean(value?.trim()) && !/\p{Script=Han}/u.test(value ?? '');
+  }
+
   function applyDetails() {
     if (!details) return;
     const values = Object.fromEntries(selectedFields.flatMap((field) =>
-      details.draft[field]?.trim() ? [[field, details.draft[field]!.trim()]] : []
+      readyToApply(details.draft[field]) ? [[field, details.draft[field]!.trim()]] : []
     ));
     onApplyDetails(values);
     setDetailNotice('Đã điền vào form. Bấm Lưu cập nhật sản phẩm hoặc Tạo sản phẩm để lưu.');
@@ -283,7 +287,7 @@ export function ImageImportPanel({ capacity, priceSettings, busy, onReadDrive, o
           {(Object.entries(details.original) as [ProductSourceField, string][]).map(([field, original]) => (
             <div key={field} className="space-y-1.5 border-b border-[#e5d7c9] pb-3 last:border-0">
               <label className="flex items-center gap-2 text-sm font-bold">
-                <input type="checkbox" checked={selectedFields.includes(field)} onChange={(event) =>
+                <input type="checkbox" checked={readyToApply(details.draft[field]) && selectedFields.includes(field)} disabled={locked || !readyToApply(details.draft[field])} onChange={(event) =>
                   setSelectedFields(event.target.checked ? [...selectedFields, field] : selectedFields.filter((key) => key !== field))
                 } /> {productSourceFields[field]}
               </label>
@@ -295,9 +299,10 @@ export function ImageImportPanel({ capacity, priceSettings, busy, onReadDrive, o
                     setDetails((current) => current && { ...current, draft: { ...current.draft, [field]: value } });
                   }} />
               </div>
+              {!readyToApply(details.draft[field]) && <p className="text-xs text-[#715648]">Chỉnh bản dịch tiếng Việt để chọn mục này.</p>}
             </div>
           ))}
-          <button type="button" className={buttonClass} disabled={locked || !selectedFields.some((field) => details.draft[field]?.trim())}
+          <button type="button" className={buttonClass} disabled={locked || !selectedFields.some((field) => readyToApply(details.draft[field]))}
             onClick={applyDetails}>Điền các trường đã chọn</button>
         </div>
       )}

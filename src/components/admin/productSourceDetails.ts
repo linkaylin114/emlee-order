@@ -15,6 +15,11 @@ const phrases = Object.entries({
   '请置于阴凉干燥处保存,避免阳光直射。': 'Bảo quản nơi khô ráo, thoáng mát, tránh ánh nắng trực tiếp.',
   '请置于阴凉干燥处保存，避免阳光直射。': 'Bảo quản nơi khô ráo, thoáng mát, tránh ánh nắng trực tiếp.',
   '详见包装说明': 'Xem chi tiết trên bao bì',
+  '冻干草莓': 'dâu tây sấy lạnh',
+  '凍乾草莓': 'dâu tây sấy lạnh',
+  '雪花酥': 'bánh tuyết',
+  '羊奶': 'sữa dê',
+  '草莓味': 'vị dâu tây',
   '三只松鼠': 'Three Squirrels',
   '比比赞': 'Bibizan',
   '纯可可脂': 'Bơ ca cao nguyên chất',
@@ -113,6 +118,13 @@ export function htmlProductDetails(html: string): ProductSourceValues {
 
 export function translateProductDetails(values: ProductSourceValues): ProductSourceValues {
   return Object.fromEntries(Object.entries(values).map(([field, original]) => {
+    const strawberryGoatMilkSnowflake = /三只松鼠|Three Squirrels/i.test(original) &&
+      /冻干草莓|凍乾草莓/.test(original) && /羊奶芙/.test(original) && /雪花酥/.test(original);
+    if (field === 'name' && strawberryGoatMilkSnowflake) {
+      const weight = /(?:^|[^0-9])(\d+(?:[.,]\d+)?)\s*(kg|g|克|千克)(?![a-z])/i.exec(original);
+      const pack = weight ? ` – ${weight[1]} ${weight[2] === '克' ? 'g' : weight[2] === '千克' ? 'kg' : weight[2].toLowerCase()}` : '';
+      return [field, `Bánh tuyết sữa dê dâu tây sấy lạnh Three Squirrels${pack}`];
+    }
     let translated = original.replace(/Three Squirrels\/三只松鼠/gi, 'Three Squirrels')
       .replace(/(\d+)\s*(kg|g|ml)(?![a-z])/gi, '$1 $2');
     for (const [from, to] of phrases) translated = translated.replaceAll(from, to);
