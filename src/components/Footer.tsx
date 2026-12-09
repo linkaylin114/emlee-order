@@ -223,7 +223,7 @@ export function Footer({ settings, meta, onOpenAdmin }: FooterProps) {
                   </div>
 
                   <div className="mt-3.5 -rotate-1 inline-block bg-[#5278A6] text-white px-3.5 py-1.5 rounded-[3px] text-xs font-bold tracking-wide">
-                    Tiệm nhỏ, đồ ngon, niềm vui to.
+                    · good finds for good vibes
                   </div>
 
                   <p className="mt-3 text-xs leading-relaxed text-[#795149]">
@@ -248,7 +248,7 @@ export function Footer({ settings, meta, onOpenAdmin }: FooterProps) {
       {/* Compact Warm Chocolate Footer Bar */}
       <div className="bg-[#902E25] text-[#FAF3E7]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-[#FAF3E7]/80">
-          <p>© {new Date().getFullYear()} Emlee Order. Tiệm nhỏ, đồ ngon, niềm vui to.</p>
+          <p>© {new Date().getFullYear()} Emlee Order · good finds for good vibes</p>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
             {meta.isDemoData && <span>Dữ liệu mẫu kiểm tra giao diện</span>}
             {onOpenAdmin && (

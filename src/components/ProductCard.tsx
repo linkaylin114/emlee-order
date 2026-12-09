@@ -52,9 +52,9 @@ export function ProductCard({ product, onOpenDetail }: ProductCardProps) {
         </button>
 
         {/* Bottom Price + Variant Count + Compact Cocoa Action */}
-        <div className="mt-auto pt-3 flex items-end justify-between gap-2">
+        <div className="mt-auto pt-3 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
           <div className="min-w-0">
-            <p className="text-[14.5px] sm:text-[16px] font-bold text-[#A6251C] price-num leading-tight truncate">
+            <p className="text-[14.5px] sm:text-[16px] font-bold text-[#A6251C] price-num leading-tight">
               {formatPriceRange(product.minPriceVnd, product.maxPriceVnd)}
             </p>
             <p className="mt-0.5 text-[11px] sm:text-xs text-[#6F5C55] price-num">
@@ -65,7 +65,7 @@ export function ProductCard({ product, onOpenDetail }: ProductCardProps) {
           <button
             type="button"
             onClick={() => onOpenDetail(product)}
-            className="shrink-0 inline-flex items-center justify-center h-9 sm:h-10 px-2.5 sm:px-3 text-xs font-semibold text-[#2D211E] bg-[#F5E6C8] border border-[#DFB984] hover:bg-[#F4CBD6] hover:border-[#CE8295] rounded-[4px] transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#902E25]"
+            className="w-full shrink-0 inline-flex items-center justify-center h-9 sm:w-auto sm:h-10 px-2.5 sm:px-3 text-xs font-semibold text-[#2D211E] bg-[#F5E6C8] border border-[#DFB984] hover:bg-[#F4CBD6] hover:border-[#CE8295] rounded-[4px] transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#902E25]"
           >
             Chọn loại
           </button>
