@@ -1,3 +1,4 @@
+import { manageOnlineOrders, submitOnlineOrder } from './server/onlineOrders';
 import { initializeSupabaseCatalog, saveCatalogChange } from './server/supabaseCatalogStorage';
 import { getSellingPriceSettings, saveSellingPriceSettings } from './server/sellingPriceSettings';
 import { translateCatalogFields } from './server/productTranslation';
@@ -1349,6 +1350,32 @@ async function startServer() {
         );
     }
   });
+
+  const handleOrderRequest = (
+    handle: (request: globalThis.Request) => Promise<globalThis.Response>,
+  ): express.RequestHandler => async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store, private');
+    try {
+      if (req.method !== 'GET' && !verifyStrictSameOrigin(req)) {
+        res.status(403).json({ error: 'Hãy mở trực tiếp website để gửi yêu cầu.' });
+        return;
+      }
+      const request = new globalThis.Request('http://localhost' + req.path, {
+        method: req.method,
+        body: req.method === 'GET' ? undefined : JSON.stringify(req.body ?? null),
+      });
+      const response = await handle(request);
+      res.status(response.status).json(await response.json());
+    } catch {
+      res.status(503).json({ error: 'Chưa xử lý được đơn hàng. Vui lòng thử lại.' });
+    }
+  };
+  app.post('/api/orders', handleOrderRequest((request) => submitOnlineOrder(request, async () => {
+    const catalog = categorizeStoreCatalog(await getCatalog(), getStoreCategories());
+    return attachStandaloneCatalog(applyManualUpdates({ ...catalog, collections: editorCollections(catalog) }));
+  })));
+  app.get('/api/admin/orders', requireGoogleAdmin, handleOrderRequest(manageOnlineOrders));
+  app.patch('/api/admin/orders', requireGoogleAdmin, handleOrderRequest(manageOnlineOrders));
 
   app.get('/api/admin/auth-config', (_req, res) => {
     setJsonNoStoreHeaders(res);

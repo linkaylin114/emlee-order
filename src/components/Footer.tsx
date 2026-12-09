@@ -57,7 +57,7 @@ export function Footer({ settings, meta, onOpenAdmin }: FooterProps) {
   const orderSteps = [
     { num: '01', label: 'CHỌN MÓN', text: settings.order_guide_step_1 },
     { num: '02', label: 'BỎ VÀO GIỎ', text: settings.order_guide_step_2 },
-    { num: '03', label: 'GỬI ĐƠN', text: settings.order_guide_step_3 },
+    { num: '03', label: 'GỬI ĐƠN', text: 'Điền thông tin liên hệ và bấm “Gửi đơn cho Emlee”. Giữ mã đơn để tiện hỏi lại nhé!' },
     { num: '04', label: 'NHẬN BÁNH', text: settings.order_guide_step_4 },
   ];
 
@@ -75,7 +75,7 @@ export function Footer({ settings, meta, onOpenAdmin }: FooterProps) {
               Cách gom đồ ngon
             </h2>
             <p className="mt-2 text-xs sm:text-sm font-medium text-[#902E25]/85 max-w-md mx-auto leading-relaxed">
-              Đặt nhanh trong 1 phút · Hàng về sau 10–15 ngày, gửi đơn qua Facebook hoặc Zalo cho Emlee nha.
+              Đặt nhanh trong 1 phút ngay trên web · Hàng về sau 10–15 ngày.
             </p>
           </div>
 

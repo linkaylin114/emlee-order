@@ -5,7 +5,7 @@ import type { CustomerCheckoutInfo, OrderRecord } from './types/order';
 import { getDemoCatalogPayload } from './data/demoCatalog';
 import { normalizeVietnamese } from './utils/format';
 import { useCart } from './hooks/useCart';
-import { useOrders } from './hooks/useOrders';
+import { submitOrder } from './hooks/useOrders';
 import { Header } from './components/Header';
 import { HeroBanner } from './components/HeroBanner';
 import { CatalogToolbar } from './components/CatalogToolbar';
@@ -48,8 +48,7 @@ export default function App() {
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
-  // Shared orders state (persisted in localStorage so storefront submissions appear immediately in /admin)
-  const { orders, createOrder, updateOrder } = useOrders();
+  const pendingOrder = useRef<{ key: string; id: string } | null>(null);
 
   // Storefront catalog state
   const [catalog, setCatalog] = useState<CatalogPayload>(() => getDemoCatalogPayload());
@@ -202,9 +201,12 @@ export default function App() {
     setSortBy('default');
   };
 
-  const handleSubmitOrder = (customer: CustomerCheckoutInfo) => {
-    if (items.length === 0) return;
-    const created = createOrder(items, customer);
+  const handleSubmitOrder = async (customer: CustomerCheckoutInfo) => {
+    if (!items.length) throw new Error('Giỏ hàng đang trống.');
+    const key = JSON.stringify({ items, customer });
+    if (pendingOrder.current?.key !== key) pendingOrder.current = { key, id: crypto.randomUUID() };
+    const created = await submitOrder(items, customer, pendingOrder.current.id);
+    pendingOrder.current = null;
     clearCart({ silent: true });
     setIsCartOpen(false);
     setSubmittedOrder(created);
@@ -220,7 +222,7 @@ export default function App() {
     return (
       <Suspense fallback={adminLoading}>
         <AdminAccess>{(admin) => (
-          <AdminWorkspace admin={admin} pathname={pathname} orders={orders} navigate={navigate} onUpdateOrder={updateOrder} />
+          <AdminWorkspace admin={admin} pathname={pathname} navigate={navigate} />
         )}</AdminAccess>
       </Suspense>
     );

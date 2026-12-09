@@ -182,3 +182,5 @@ export function workerCatalogImage(kind: 'editor' | 'published', name: string) {
   if (!mediaPattern.test(name)) return new Response(null, { status: 404 });
   return request(`${storageEndpoint}/authenticated/${bucket}/${kind}/${name}`);
 }
+
+export { request as supabaseRequest };

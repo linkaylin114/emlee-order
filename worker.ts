@@ -1,3 +1,4 @@
+import { manageOnlineOrders, submitOnlineOrder } from './server/onlineOrders';
 import { Buffer } from 'node:buffer';
 import { categorizeStoreCatalog } from './src/data/storeCategories';
 import { DEMO_COLLECTIONS, getDemoCatalogPayload } from './src/data/demoCatalog';
@@ -56,6 +57,18 @@ function baseCatalog() {
     catalog = getDemoCatalogPayload();
   }
   return categorizeStoreCatalog(catalog, getStoreCategories());
+}
+
+function storefrontCatalog() {
+  const catalog = baseCatalog();
+  const collections = [...catalog.collections, ...DEMO_COLLECTIONS.filter((item) =>
+    !catalog.collections.some((existing) => existing.collection_id === item.collection_id))];
+  const result = attachStandaloneCatalog(applyManualUpdates({ ...catalog, collections }));
+  const visibleCollections = new Set([...catalog.collections.map((c) => c.collection_id),
+    ...result.products.flatMap((product) => product.collection_ids)]);
+  result.collections = collections.filter((c) => visibleCollections.has(c.collection_id));
+  result.products.sort((a, b) => a.sort_order - b.sort_order);
+  return result;
 }
 
 async function adminCatalog(request: Request) {
@@ -147,6 +160,20 @@ export default {
   async fetch(request: Request) {
     const { pathname } = new URL(request.url);
     try {
+      if (pathname === '/api/orders' && request.method === 'POST') {
+        if (request.headers.get('Origin') !== new URL(request.url).origin) return json({ error: 'Hãy gửi đơn trực tiếp từ website.' }, 403);
+        return await submitOnlineOrder(request, async () => {
+          await readWorkerCatalogState();
+          return storefrontCatalog();
+        });
+      }
+      if (pathname === '/api/admin/orders' && (request.method === 'GET' || request.method === 'PATCH')) {
+        if (request.method === 'PATCH' && request.headers.get('Origin') !== new URL(request.url).origin) {
+          return json({ error: 'Hãy mở trang quản trị trực tiếp từ website.' }, 403);
+        }
+        const admin = await authenticate(request);
+        return admin instanceof Response ? admin : await manageOnlineOrders(request);
+      }
       if (request.method === 'POST' && pathname === '/api/admin/catalog') return await adminCatalog(request);
       if (request.method !== 'GET' && request.method !== 'HEAD') return json({ error: 'Phương thức không được hỗ trợ.' }, 405);
       if (pathname === '/api/health') return json({ status: 'ok' });
@@ -175,15 +202,7 @@ export default {
             headers: { 'Content-Type': img.mime, 'X-Content-Type-Options': 'nosniff' },
           }) : new Response(null, { status: 404 });
         }
-        const catalog = baseCatalog();
-        const collections = [...catalog.collections, ...DEMO_COLLECTIONS.filter((item) =>
-          !catalog.collections.some((existing) => existing.collection_id === item.collection_id))];
-        const result = attachStandaloneCatalog(applyManualUpdates({ ...catalog, collections }));
-        const visibleCollections = new Set([...catalog.collections.map((c) => c.collection_id),
-          ...result.products.flatMap((product) => product.collection_ids)]);
-        result.collections = collections.filter((c) => visibleCollections.has(c.collection_id));
-        result.products.sort((a, b) => a.sort_order - b.sort_order);
-        return json(result);
+        return json(storefrontCatalog());
       }
       return json({ error: 'Không tìm thấy API.' }, 404);
     } catch (error) {

@@ -121,7 +121,7 @@ export function OrderSuccessModal({
             </h2>
 
             <p className="mt-2 text-sm leading-relaxed text-[#902E25]/85">
-              Đồ ngon đã được ghi vào sổ. Cả nhà nhớ gửi thêm mã đơn cho Emlee để tiện xác nhận nhé!
+              Đơn đã được gửi. Emlee sẽ liên hệ để xác nhận đơn với bạn nhé!
             </p>
           </div>
 

@@ -1,8 +1,7 @@
 import { useEffect, useState, type MouseEvent } from 'react';
 import { Calculator, ClipboardList, Layers, LayoutDashboard, Package, Store } from 'lucide-react';
 import type { User } from 'firebase/auth';
-import type { OrderUpdatePatch } from '../../hooks/useOrders';
-import type { OrderRecord } from '../../types/order';
+import { useOrders } from '../../hooks/useOrders';
 import { AdminCatalog } from './AdminCatalog';
 import { AdminDashboard } from './AdminDashboard';
 
@@ -32,12 +31,11 @@ function orderFromPath(pathname: string): string | null {
 interface AdminWorkspaceProps {
   admin: User;
   pathname: string;
-  orders: OrderRecord[];
   navigate: (path: string) => void;
-  onUpdateOrder: (orderId: string, patch: OrderUpdatePatch) => void;
 }
 
-export function AdminWorkspace({ admin, pathname, orders, navigate, onUpdateOrder }: AdminWorkspaceProps) {
+export function AdminWorkspace({ admin, pathname, navigate }: AdminWorkspaceProps) {
+  const { orders, error, loading, reload, updateOrder } = useOrders(admin);
   const section = sectionFromPath(pathname);
   const catalogTab = section === 'overview' || section === 'orders' ? null : section;
   const [visitedCatalog, setVisitedCatalog] = useState(Boolean(catalogTab));
@@ -78,11 +76,16 @@ export function AdminWorkspace({ admin, pathname, orders, navigate, onUpdateOrde
 
       <main className="min-w-0">
         <div hidden={Boolean(catalogTab)}>
+          <div className="px-4 pt-3 flex justify-between items-center gap-3 text-sm">
+            {loading && <p role="status">Đang tải đơn hàng…</p>}
+            {error && <p role="alert" className="text-red-800">{error}</p>}
+            <button type="button" onClick={() => void reload()} className="ml-auto underline">Tải lại đơn hàng</button>
+          </div>
           <AdminDashboard orders={orders} activeTab={section === 'overview' ? 'overview' : 'orders'}
             selectedOrderId={section === 'orders' ? orderFromPath(pathname) : null}
             onShowOrders={() => navigate(menu.orders.href)}
             onOpenOrder={(orderId) => navigate(`${menu.orders.href}/${encodeURIComponent(orderId)}`)}
-            onUpdateOrder={onUpdateOrder} />
+            onUpdateOrder={updateOrder} />
         </div>
         {(catalogTab || visitedCatalog) && (
           <div hidden={!catalogTab}>

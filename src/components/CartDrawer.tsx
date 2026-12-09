@@ -17,7 +17,7 @@ interface CartDrawerProps {
   onRemoveItem: (productId: string, variantId: string) => void;
   onClearCart: () => void;
   onNoteChange: (note: string) => void;
-  onSubmitOrder: (customer: CustomerCheckoutInfo) => void;
+  onSubmitOrder: (customer: CustomerCheckoutInfo) => Promise<void>;
 }
 
 const CUSTOMER_STORAGE_KEY = 'emlee_order_customer_draft_v1';
@@ -70,6 +70,9 @@ export function CartDrawer({
   const [copyFallbackNotice, setCopyFallbackNotice] = useState(false);
   const [showOrderPreview, setShowOrderPreview] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
+  const sendingRef = useRef(false);
 
   const formRef = useRef<HTMLDivElement | null>(null);
   const nameInputRef = useRef<HTMLInputElement | null>(null);
@@ -136,9 +139,9 @@ export function CartDrawer({
     }
   };
 
-  const handleSubmit = (e?: React.FormEvent) => {
+  const handleSubmit = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    if (items.length === 0) return;
+    if (!items.length || sendingRef.current) return;
 
     const nextErrors: { customerName?: string; customerPhone?: string } = {};
     const trimmedName = customerFields.customerName.trim();
@@ -166,13 +169,23 @@ export function CartDrawer({
     }
 
     setErrors({});
-    onSubmitOrder({
-      customerName: trimmedName,
-      customerPhone: customerFields.customerPhone.trim(),
-      customerSocial: customerFields.customerSocial.trim(),
-      shippingAddress: customerFields.shippingAddress.trim(),
-      customerNote: customerNote.trim(),
-    });
+    sendingRef.current = true;
+    setSubmitting(true);
+    setSubmitError('');
+    try {
+      await onSubmitOrder({
+        customerName: trimmedName,
+        customerPhone: customerFields.customerPhone.trim(),
+        customerSocial: customerFields.customerSocial.trim(),
+        shippingAddress: customerFields.shippingAddress.trim(),
+        customerNote: customerNote.trim(),
+      });
+    } catch (error) {
+      setSubmitError(error instanceof Error && !(error instanceof SyntaxError) ? error.message : 'Chưa gửi được đơn. Vui lòng thử lại.');
+    } finally {
+      sendingRef.current = false;
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -554,14 +567,16 @@ export function CartDrawer({
               )}
             </div>
 
+            {submitError && <p role="alert" className="text-xs font-semibold text-[#B42318]">{submitError}</p>}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <button
                 type="submit"
+                disabled={submitting}
                 form="emlee-checkout-form"
                 className="h-11 px-4 bg-[#902E25] text-[#FAF3E7] hover:bg-[#57201E] rounded-[4px] text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#902E25]"
               >
                 <Send className="w-4 h-4 shrink-0" />
-                <span>Gửi đơn cho Emlee</span>
+                <span>{submitting ? 'Đang gửi đơn…' : 'Gửi đơn cho Emlee'}</span>
               </button>
 
               <button
@@ -584,20 +599,7 @@ export function CartDrawer({
             </div>
 
             <p className="text-[11px] text-center text-[#642D29]/80 leading-snug">
-              Gửi qua{' '}
-              <a
-                href={settings.contact_facebook_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-bold text-[#642D29] underline underline-offset-2"
-              >
-                Facebook
-              </a>{' '}
-              hoặc Zalo{' '}
-              <strong className="font-bold text-[#642D29] price-num">
-                {settings.contact_phone}
-              </strong>{' '}
-              · Nút Copy tạo đơn nháp nếu chưa bấm Gửi đơn.
+              Đơn được gửi khi bấm “Gửi đơn cho Emlee”. Bạn cũng có thể sao chép đơn nháp để lưu.
             </p>
           </div>
         )}

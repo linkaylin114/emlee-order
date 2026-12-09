@@ -189,7 +189,7 @@ export function AdminDashboard({
   return (
     <div className="min-h-screen bg-[#fffdf9] text-[#43302E]">
       <div className="border-b border-[#e5d7c9] bg-[#fff1b5] px-4 py-2 text-xs font-medium sm:px-7">
-        Danh sách đơn hàng được lưu trên trình duyệt này.
+        Đơn hàng từ website
       </div>
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
             {selectedOrder ? (
@@ -372,7 +372,7 @@ export function AdminDashboard({
                     <div className="border border-[#43302E]/18 rounded-[4px] bg-[#FAF9F7] px-6 py-10 text-center">
                       <p className="text-sm font-bold text-[#43302E]">Chưa có đơn hàng nào trong sổ</p>
                       <p className="mt-1 text-xs text-[#755E5B]">
-                        Đơn đặt từ trang bán hàng trên trình duyệt này sẽ xuất hiện ở đây.
+                        Đơn mới từ trang bán hàng sẽ xuất hiện ở đây.
                       </p>
                     </div>
                   ) : (
