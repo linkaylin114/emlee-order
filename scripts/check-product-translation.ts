@@ -200,6 +200,14 @@ await test('rate limit: 9th non-cached request in a minute by one admin is refus
   assert.equal(calls.length, 8);
 });
 
+await test('unavailable error shows HTTP detail but never the key', async () => {
+  handler = () => new Response(JSON.stringify({ error: { status: 'NOT_FOUND', message: `model not found for ${FAKE_KEY}` } }), { status: 404 });
+  const result = await translateCatalogFields(fields);
+  assert.equal(result.error?.code, 'unavailable');
+  assert.match(result.error?.message ?? '', /HTTP 404 NOT_FOUND/);
+  assert.ok(!JSON.stringify(result).includes(FAKE_KEY));
+});
+
 await test('looksUncertain helper', async () => {
   assert.equal(looksUncertain('250g 180天', '250 g, 180 ngày'), false);
   assert.equal(looksUncertain('250g', '25 g'), true);
