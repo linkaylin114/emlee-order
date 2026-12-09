@@ -1,3 +1,4 @@
+import { initializeSupabaseCatalog, saveCatalogChange } from './server/supabaseCatalogStorage';
 import { getSellingPriceSettings, saveSellingPriceSettings } from './server/sellingPriceSettings';
 import { translateCatalogFields } from './server/productTranslation';
 import { driveFolderId, inspectPublicDriveFolder, readPublicDriveProductHtml } from './server/driveFolderImport';
@@ -752,6 +753,7 @@ function editorCollections(catalog?: CatalogPayload) {
 }
 
 async function startServer() {
+  await initializeSupabaseCatalog();
   const app = express();
   app.set('trust proxy', 1);
   app.post('/api/admin/catalog', (req, res, next) => {
@@ -1397,7 +1399,7 @@ async function startServer() {
     }
     if (action === 'save_price_settings') {
       try {
-        const pricing = saveSellingPriceSettings(update);
+        const pricing = await saveCatalogChange(() => saveSellingPriceSettings(update));
         if (!pricing) {
           res.status(400).json({ error: 'Tỷ giá phải lớn hơn 0. Phí, ngưỡng và mức lãi phải là số VNĐ nguyên không âm.' });
           return;
@@ -1410,7 +1412,7 @@ async function startServer() {
     }
     if (action === 'save_category') {
       try {
-        if (!saveStoreCategory(categoryId, update)) {
+        if (!await saveCatalogChange(() => saveStoreCategory(categoryId, update))) {
           res.status(400).json({ error: 'Tên danh mục trống, trùng hoặc thông tin không hợp lệ.' });
           return;
         }
@@ -1427,7 +1429,9 @@ async function startServer() {
           return;
         }
         const catalog = await getCatalog().catch(() => undefined);
-        const savedId = saveStandaloneProduct(action === 'create' ? undefined : productId, update, editorCollections(catalog));
+        const savedId = await saveCatalogChange(() =>
+          saveStandaloneProduct(action === 'create' ? undefined : productId, update, editorCollections(catalog))
+        );
         if (!savedId) {
           res.status(400).json({ error: 'Kiểm tra lại giá, thông tin và định dạng ảnh (JPEG, PNG hoặc WebP, tối đa 1 MB).' });
           return;
@@ -1470,7 +1474,7 @@ async function startServer() {
           res.status(400).json({ error: 'Thông tin sản phẩm hoặc giá bán không hợp lệ.' });
           return;
         }
-        saveManualUpdate(catalog, entry.product.product_id, validated);
+        await saveCatalogChange(() => saveManualUpdate(catalog, entry.product.product_id, validated));
       }
       const showSource = catalog.meta.source === 'google_sheets' || !manual.length;
       res.json({
@@ -1646,7 +1650,7 @@ async function startServer() {
   });
 }
 
-startServer().catch(() => {
-  console.error('Server startup error');
+startServer().catch((error: unknown) => {
+  console.error(error instanceof Error ? error.message : 'Server startup error');
   process.exit(1);
 });
