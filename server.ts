@@ -1,3 +1,12 @@
+import { getSellingPriceSettings, saveSellingPriceSettings } from './server/sellingPriceSettings';
+import { translateCatalogFields } from './server/productTranslation';
+import { driveFolderId, inspectPublicDriveFolder, readPublicDriveProductHtml } from './server/driveFolderImport';
+import { getAdminWebConfig, requireGoogleAdmin } from './server/adminAuth';
+import type { CatalogPayload } from './src/types/catalog';
+import { DEMO_COLLECTIONS } from './src/data/demoCatalog';
+import { editorImageDirectory } from './server/catalogEditorMedia';
+import { getStoreCategories, saveStoreCategory } from './server/storeCategoryService';
+import { categorizeStoreCatalog } from './src/data/storeCategories';
 import 'dotenv/config';
 import crypto from 'crypto';
 import express, { type NextFunction, type Request, type Response } from 'express';
@@ -51,6 +60,8 @@ import {
   verifySetupToken,
   verifyStrictSameOrigin,
 } from './server/googleOAuth';
+import { attachStandaloneCatalog, getStandaloneFallback, listStandaloneProducts, readStandaloneImage, saveStandaloneProduct } from './server/standaloneCatalog';
+import { applyManualUpdates, listEditableProducts, saveManualUpdate, validateManualUpdate } from './server/manualCatalog';
 import {
   FIXED_PRODUCT_MASTER_SPREADSHEET_ID,
   validateAndFetchProductMaster,
@@ -71,10 +82,13 @@ function escapeHtml(input: string): string {
     .replace(/'/g, '&#39;');
 }
 
-function setNoStoreSecurityHeaders(res: Response): void {
+function setNoStoreSecurityHeaders(
+  res: Response,
+  referrerPolicy: 'no-referrer' | 'same-origin' = 'no-referrer'
+): void {
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
   res.setHeader('Pragma', 'no-cache');
-  res.setHeader('Referrer-Policy', 'no-referrer');
+  res.setHeader('Referrer-Policy', referrerPolicy);
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader(
     'Content-Security-Policy',
@@ -730,9 +744,24 @@ function requestWantsJson(req: Request): boolean {
   return typeof accept === 'string' && accept.includes('application/json');
 }
 
+function editorCollections(catalog?: CatalogPayload) {
+  const collections = catalog?.collections ?? [];
+  return [...collections, ...DEMO_COLLECTIONS.filter((preset) =>
+    !collections.some((collection) => collection.collection_id === preset.collection_id)
+  )];
+}
+
 async function startServer() {
   const app = express();
   app.set('trust proxy', 1);
+  app.post('/api/admin/catalog', (req, res, next) => {
+    if (!verifyStrictSameOrigin(req) || Object.keys(req.query).length) {
+      setJsonNoStoreHeaders(res);
+      res.status(403).json({ error: 'Hãy mở trang quản lý trực tiếp trên website.' });
+      return;
+    }
+    next();
+  }, requireGoogleAdmin, express.json({ limit: '15mb' }));
   app.use(express.json({ limit: '16kb' }));
 
   // Return clean structured 400 JSON on malformed JSON request bodies
@@ -776,7 +805,7 @@ async function startServer() {
 
   // Minimal backend top-level setup form to initiate Google OAuth (never exposes secrets or tokens)
   app.get(OAUTH_SETUP_PATH, (_req, res) => {
-    setNoStoreSecurityHeaders(res);
+    setNoStoreSecurityHeaders(res, 'same-origin');
     res.status(200).type('html').send(renderSetupFormHtml());
   });
 
@@ -787,7 +816,7 @@ async function startServer() {
     if (wantsJson) {
       setJsonNoStoreHeaders(res);
     } else {
-      setNoStoreSecurityHeaders(res);
+      setNoStoreSecurityHeaders(res, 'same-origin');
     }
 
     const sendError = (statusCode: number, code: string, message: string) => {
@@ -1041,7 +1070,7 @@ async function startServer() {
 
   // Top-level Drive OAuth setup form
   app.get(DRIVE_OAUTH_SETUP_PATH, (_req, res) => {
-    setNoStoreSecurityHeaders(res);
+    setNoStoreSecurityHeaders(res, 'same-origin');
     res.status(200).type('html').send(renderDriveSetupFormHtml());
   });
 
@@ -1051,7 +1080,7 @@ async function startServer() {
     if (wantsJson) {
       setJsonNoStoreHeaders(res);
     } else {
-      setNoStoreSecurityHeaders(res);
+      setNoStoreSecurityHeaders(res, 'same-origin');
     }
 
     const sendError = (statusCode: number, code: string, message: string) => {
@@ -1319,20 +1348,167 @@ async function startServer() {
     }
   });
 
+  app.get('/api/admin/auth-config', (_req, res) => {
+    setJsonNoStoreHeaders(res);
+    const config = getAdminWebConfig();
+    if (!config) {
+      res.status(503).json({ error: 'Đăng nhập quản trị chưa được cấu hình.' });
+      return;
+    }
+    res.json(config);
+  });
+
+  app.get('/api/admin/session', requireGoogleAdmin, (_req, res) => {
+    setJsonNoStoreHeaders(res);
+    res.json({ email: res.locals.adminEmail });
+  });
+
+  app.post('/api/admin/catalog', async (req, res) => {
+    setJsonNoStoreHeaders(res);
+    const { action, source, productId, update, categoryId } = req.body;
+    if (action === 'list_drive_images' || action === 'read_drive_product_html') {
+      const folder = driveFolderId(req.body.folderUrl);
+      if (!folder) {
+        res.status(400).json({ error: 'Dán đường dẫn thư mục Google Drive hợp lệ.' });
+        return;
+      }
+      try {
+        if (action === 'read_drive_product_html') {
+          if (typeof req.body.fileId !== 'string' || !/^[\w-]{10,120}$/.test(req.body.fileId)) {
+            res.status(400).json({ error: 'File HTML không hợp lệ.' });
+            return;
+          }
+          res.json({ html: await readPublicDriveProductHtml(folder, req.body.fileId) });
+        } else {
+          res.json(await inspectPublicDriveFolder(folder));
+        }
+      } catch {
+        res.status(422).json({ error: 'Không đọc được thư mục Drive. Hãy dùng thư mục cho phép xem qua liên kết hoặc tải thư mục ảnh từ máy.' });
+      }
+      return;
+    }
+    if (action === 'translate_product_details') {
+      try {
+        res.json({ translations: await translateCatalogFields(req.body.fields, req.body.variantNames) });
+      } catch {
+        res.json({ translations: null });
+      }
+      return;
+    }
+    if (action === 'save_price_settings') {
+      try {
+        const pricing = saveSellingPriceSettings(update);
+        if (!pricing) {
+          res.status(400).json({ error: 'Tỷ giá phải lớn hơn 0. Phí, ngưỡng và mức lãi phải là số VNĐ nguyên không âm.' });
+          return;
+        }
+        res.json({ pricing });
+      } catch {
+        res.status(503).json({ error: 'Không thể lưu cấu hình giá trên server.' });
+      }
+      return;
+    }
+    if (action === 'save_category') {
+      try {
+        if (!saveStoreCategory(categoryId, update)) {
+          res.status(400).json({ error: 'Tên danh mục trống, trùng hoặc thông tin không hợp lệ.' });
+          return;
+        }
+        res.json({ categories: getStoreCategories() });
+      } catch {
+        res.status(503).json({ error: 'Không thể lưu danh mục trên server.' });
+      }
+      return;
+    }
+    if (action === 'create' || action === 'save_manual') {
+      try {
+        if (action === 'save_manual' && typeof productId !== 'string') {
+          res.status(400).json({ error: 'Thiếu ID sản phẩm.' });
+          return;
+        }
+        const catalog = await getCatalog().catch(() => undefined);
+        const savedId = saveStandaloneProduct(action === 'create' ? undefined : productId, update, editorCollections(catalog));
+        if (!savedId) {
+          res.status(400).json({ error: 'Kiểm tra lại giá, thông tin và định dạng ảnh (JPEG, PNG hoặc WebP, tối đa 1 MB).' });
+          return;
+        }
+        res.json({ savedId, products: listStandaloneProducts(editorCollections(catalog)) });
+      } catch {
+        res.status(503).json({ error: 'Không thể lưu sản phẩm trên server.' });
+      }
+      return;
+    }
+
+    if (action !== 'list' && action !== 'save') {
+      res.status(400).json({ error: 'Thao tác không hợp lệ.' });
+      return;
+    }
+
+    try {
+      const catalog = await getCatalog(action === 'list').then((catalog) => categorizeStoreCatalog(catalog, getStoreCategories())).catch((error: unknown) => {
+        if (action === 'list' && error instanceof CatalogLiveUnavailableError) return undefined;
+        throw error;
+      });
+      const collections = editorCollections(catalog);
+      const manual = listStandaloneProducts(collections);
+      if (!catalog) {
+        res.json({ source: 'manual', categories: getStoreCategories(), collections, pricing: getSellingPriceSettings(), products: manual });
+        return;
+      }
+      if (action === 'save') {
+        if (source !== catalog.meta.source) {
+          res.status(409).json({ error: 'Nguồn danh mục đã đổi. Hãy tải lại danh mục.' });
+          return;
+        }
+        const entry = listEditableProducts(catalog).find(({ product }) => product.product_id === productId);
+        if (!entry) {
+          res.status(404).json({ error: 'Sản phẩm không còn trong danh mục nguồn.' });
+          return;
+        }
+        const validated = validateManualUpdate(entry.product, update, collections, entry.update);
+        if (!validated) {
+          res.status(400).json({ error: 'Thông tin sản phẩm hoặc giá bán không hợp lệ.' });
+          return;
+        }
+        saveManualUpdate(catalog, entry.product.product_id, validated);
+      }
+      const showSource = catalog.meta.source === 'google_sheets' || !manual.length;
+      res.json({
+        source: showSource ? catalog.meta.source : 'manual',
+        categories: getStoreCategories(),
+        pricing: getSellingPriceSettings(),
+        collections,
+        products: [...manual, ...(showSource ? listEditableProducts(catalog) : [])],
+      });
+    } catch {
+      res.status(503).json({ error: 'Không thể đọc hoặc lưu danh mục. Vui lòng thử lại.' });
+    }
+  });
+
   // Main catalog API endpoint (explicit demo by default; live Google Sheets when authorized;
   // returns explicit 503 unavailable in live mode on failed refresh rather than claiming sync)
   app.get('/api/catalog', async (req, res) => {
     try {
       const forceRefresh = req.query.refresh === 'true';
-      const catalog = await getCatalog(forceRefresh);
-      if (catalog.meta.source === 'google_sheets') {
-        res.setHeader('Cache-Control', forceRefresh ? 'no-store, private' : 'private, max-age=15');
-      } else {
-        res.setHeader('Cache-Control', 'public, max-age=30');
-      }
-      res.json(catalog);
+      const catalog = categorizeStoreCatalog(await getCatalog(forceRefresh), getStoreCategories());
+      res.setHeader('Cache-Control', 'no-store, private');
+      const collections = editorCollections(catalog);
+      const published = attachStandaloneCatalog(applyManualUpdates({ ...catalog, collections }));
+      const existingCollections = new Set(catalog.collections.map((collection) => collection.collection_id));
+      const assignedCollections = new Set(published.products.flatMap((product) => product.collection_ids));
+      published.collections = collections.filter((collection) =>
+        existingCollections.has(collection.collection_id) || assignedCollections.has(collection.collection_id)
+      );
+      published.products.sort((first, second) => first.sort_order - second.sort_order);
+      res.json(published);
     } catch (error) {
       if (error instanceof CatalogLiveUnavailableError) {
+        const fallback = getStandaloneFallback();
+        if (fallback) {
+          res.setHeader('Cache-Control', 'no-store, private');
+          res.json(fallback);
+          return;
+        }
         console.error(`Live catalog unavailable (${error.code})`);
         res.setHeader('Cache-Control', 'no-store, private');
         res.status(error.statusCode).json({
@@ -1356,6 +1532,33 @@ async function startServer() {
   });
 
   // Schema metadata endpoint documenting the fixed Product Master read-only mapping
+  app.use('/api/catalog/published-image', express.static(path.join(__dirname, '.catalog-published', 'images'), {
+    immutable: true,
+    maxAge: '1y',
+    index: false,
+    fallthrough: false,
+    setHeaders: (res) => res.setHeader('X-Content-Type-Options', 'nosniff'),
+  }));
+
+  app.use('/api/catalog/editor-image', express.static(editorImageDirectory, {
+    immutable: true,
+    maxAge: '1y',
+    index: false,
+    fallthrough: false,
+    setHeaders: (res) => res.setHeader('X-Content-Type-Options', 'nosniff'),
+  }));
+
+  app.get('/api/catalog/manual-image/:id', (req, res) => {
+    const image = readStandaloneImage(req.params.id);
+    if (!image) {
+      res.sendStatus(404);
+      return;
+    }
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.type(image.mime).send(Buffer.from(image.base64, 'base64'));
+  });
+
   app.get('/api/catalog/schema', (_req, res) => {
     res.json(getSchemaDocumentation());
   });
