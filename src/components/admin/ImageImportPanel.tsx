@@ -65,6 +65,7 @@ export function ImageImportPanel({ capacity, priceSettings, busy, onReadDrive, o
   const [source, setSource] = useState<'html' | 'drive'>('html');
   const [html, setHtml] = useState('');
   const [htmlName, setHtmlName] = useState('');
+  const [dragging, setDragging] = useState(false);
   const [folderFiles, setFolderFiles] = useState<File[]>([]);
   const [folderName, setFolderName] = useState('');
   const [driveLink, setDriveLink] = useState('');
@@ -325,9 +326,23 @@ export function ImageImportPanel({ capacity, priceSettings, busy, onReadDrive, o
       {source === 'html' ? (
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-3">
-            <label className="relative inline-flex cursor-pointer items-center gap-2 rounded-lg bg-[#7b3d28] px-4 py-3 text-sm font-bold text-white shadow-sm focus-within:ring-2 focus-within:ring-[#7b3d28] focus-within:ring-offset-2 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50">
-              <FileUp size={19} /> Chọn tệp HTML
-              <input aria-label="Chọn tệp HTML" className="sr-only" type="file" accept=".html,.htm,text/html" disabled={locked}
+            <label onDragOver={(event) => { event.preventDefault(); if (!locked) setDragging(true); }}
+              onDragLeave={() => setDragging(false)}
+              onDrop={(event) => {
+                event.preventDefault();
+                setDragging(false);
+                if (locked) return;
+                const file = event.dataTransfer.files?.[0];
+                if (!file) return;
+                if (!/\.html?$/i.test(file.name)) { setError('Chỉ nhận tệp HTML (.html hoặc .htm).'); return; }
+                setError('');
+                void readHtml(file);
+              }}
+              className={`relative flex min-w-64 flex-1 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed px-4 py-5 text-center text-sm font-semibold transition-colors focus-within:ring-2 focus-within:ring-[#7b3d28] has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50 ${dragging ? 'border-[#7b3d28] bg-[#f7dec9] text-[#432719]' : 'border-[#ddcbbd] bg-white text-[#715648]'}`}>
+              <FileUp size={22} aria-hidden="true" />
+              <span>{dragging ? 'Thả tệp HTML vào đây' : 'Kéo tệp HTML vào đây'}</span>
+              <span className="text-xs font-normal">hoặc bấm vào khung này để chọn tệp</span>
+              <input aria-label="Tệp HTML sản phẩm" className="sr-only" type="file" accept=".html,.htm,text/html" disabled={locked}
                 onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ''; void readHtml(file); }} />
             </label>
             <label className={`${buttonClass} relative inline-flex cursor-pointer items-center gap-2 focus-within:ring-2 focus-within:ring-[#7b3d28]`}>

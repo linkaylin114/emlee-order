@@ -27,6 +27,7 @@
   - UI (`ImageImportPanel.tsx`, `AdminCatalog.tsx`, `ProductEditor.tsx`, mới `translationCache.ts`): nút Dịch lại từng trường/SKU, Dịch lại toàn bộ, loading, cache `localStorage`, nhãn Đã chỉnh tay, cảnh báo Cần kiểm tra, không ghi đè mục chỉnh tay (dịch lại từng mục có `confirm`). Checkbox, form, dữ liệu gốc không đổi.
   - `scripts/check-product-translation.ts` + `npm run test:translation`; `.env.example` thêm `EMLEE_TRANS`.
   - Tài liệu cập nhật: FEATURES (B7), DEPLOYMENT (secret + mục 7b), ARCHITECTURE, AGENTS, TODO, CHANGELOG.
+- **Bổ sung 2026-12-10:** khung kéo-thả tệp HTML trong `ImageImportPanel.tsx` (thay nút "Chọn tệp HTML"; chỉ `tsc` pass, **chưa thử kéo-thả trên trình duyệt**).
 - **File đã sửa:** `server/productTranslation.ts`, `worker.ts`, `server.ts`, `src/components/admin/{ImageImportPanel,AdminCatalog,ProductEditor}.tsx`, `package.json` (chỉ thêm script), `.env.example`, `AGENTS.md`, `docs/*`. **Mới:** `src/components/admin/translationCache.ts`, `scripts/check-product-translation.ts`.
 - **Quyết định & lý do:**
   1. Đọc `EMLEE_TRANS` trong code thay vì bắt người dùng tạo secret mới (người dùng đã lưu sẵn tên này).
