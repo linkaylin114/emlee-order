@@ -124,7 +124,7 @@ export const DEMO_SETTINGS: SettingRow[] = [
   },
   {
     key: 'hero_title',
-    value: 'Tết này không lo đói, đã có Emlee lo!',
+    value: 'Tết thảnh thơi, ăn chơi tới bến!',
     group: 'hero',
   },
   {

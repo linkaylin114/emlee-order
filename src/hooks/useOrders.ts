@@ -7,9 +7,16 @@ import type {
   OrderStatus,
   PaymentStatus,
 } from '../types/order';
-import { DEMO_ORDERS } from '../data/demoOrders';
+
 
 const ORDERS_STORAGE_KEY = 'emlee_order_demo_orders_v1';
+const SEED_ORDER_IDS = new Set([
+  'EML-2701-101', 'EML-2701-102', 'EML-2701-103', 'EML-2701-104', 'EML-2701-105', 'EML-2701-106',
+]);
+
+function isCustomerOrder(value: unknown): value is OrderRecord {
+  return isValidOrderRecord(value) && !SEED_ORDER_IDS.has(value.order_id);
+}
 
 function generateOrderCode(existingIds: Set<string>): string {
   const now = new Date();
@@ -40,20 +47,20 @@ function isValidOrderRecord(value: unknown): value is OrderRecord {
   );
 }
 
+function restoreCustomerOrders(values: unknown[]): OrderRecord[] {
+  return values.filter(isCustomerOrder).map((order) => order.sync_status === 'local_demo'
+    ? { ...order, is_demo: false, sync_status: 'local' }
+    : order);
+}
+
 function loadStoredOrders(): OrderRecord[] {
-  if (typeof window === 'undefined') return DEMO_ORDERS;
+  if (typeof window === 'undefined') return [];
   try {
     const raw = window.localStorage.getItem(ORDERS_STORAGE_KEY);
-    if (!raw) {
-      window.localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(DEMO_ORDERS));
-      return DEMO_ORDERS;
-    }
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return DEMO_ORDERS;
-    const valid = parsed.filter(isValidOrderRecord);
-    return valid.length > 0 || parsed.length === 0 ? valid : DEMO_ORDERS;
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? restoreCustomerOrders(parsed) : [];
   } catch {
-    return DEMO_ORDERS;
+    return [];
   }
 }
 
@@ -83,7 +90,7 @@ export function useOrders() {
         try {
           const parsed = JSON.parse(e.newValue);
           if (Array.isArray(parsed)) {
-            setOrders(parsed.filter(isValidOrderRecord));
+            setOrders(restoreCustomerOrders(parsed));
           }
         } catch {
           // Ignore malformed event
@@ -133,8 +140,8 @@ export function useOrders() {
         total_quantity: totalQuantity,
         order_status: 'pending',
         payment_status: 'unpaid',
-        is_demo: true,
-        sync_status: 'local_demo',
+        is_demo: false,
+        sync_status: 'local',
         items: orderItems,
       };
 
@@ -165,14 +172,9 @@ export function useOrders() {
     );
   }, []);
 
-  const resetDemoOrders = useCallback(() => {
-    setOrders(DEMO_ORDERS);
-  }, []);
-
   return {
     orders,
     createOrder,
     updateOrder,
-    resetDemoOrders,
   };
 }

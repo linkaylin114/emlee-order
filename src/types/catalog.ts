@@ -123,7 +123,7 @@ export interface SiteSettings {
 }
 
 export interface CatalogMeta {
-  source: 'demo' | 'google_sheets';
+  source: 'demo' | 'google_sheets' | 'manual';
   isDemoData: boolean;
   spreadsheetId: string;
   demoNotice: string;
@@ -150,3 +150,35 @@ export interface CartItem {
 }
 
 export type SortOption = 'default' | 'price_asc' | 'price_desc' | 'newest';
+
+export interface ManualProductUpdate {
+  category_id?: string;
+  name?: string;
+  brand?: string;
+  short_description?: string;
+  description?: string;
+  origin?: string;
+  stock?: Record<string, boolean>;
+  hidden?: boolean;
+  badge_text?: string;
+  shelf_life?: string;
+  storage_note?: string;
+  sort_order?: number;
+  is_featured?: boolean;
+  collection_ids?: string[];
+  variants?: VariantRow[];
+  images?: ImageRow[];
+  prices?: Record<string, number>;
+}
+
+export interface EditableCatalogProduct {
+  product: CatalogProduct;
+  update: ManualProductUpdate;
+  manual?: boolean;
+}
+
+export interface ProductEditorImage {
+  image_id: string;
+  url: string;
+  data?: string;
+}

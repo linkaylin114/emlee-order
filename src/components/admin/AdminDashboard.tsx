@@ -1,13 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  ArrowLeft,
   Check,
   ChevronRight,
-  ClipboardList,
-  LayoutDashboard,
-  RotateCcw,
   Search,
-  Store,
   X,
 } from 'lucide-react';
 import type { OrderRecord, OrderStatus, PaymentStatus } from '../../types/order';
@@ -27,10 +22,11 @@ type TimeFilter = 'all' | 'today' | '7d' | '30d';
 
 interface AdminDashboardProps {
   orders: OrderRecord[];
-  initialSelectedOrderId?: string | null;
+  activeTab: AdminTab;
+  selectedOrderId: string | null;
+  onShowOrders: () => void;
+  onOpenOrder: (orderId: string) => void;
   onUpdateOrder: (orderId: string, patch: OrderUpdatePatch) => void;
-  onResetDemoOrders: () => void;
-  onBackToStorefront: () => void;
 }
 
 function isSameLocalDay(iso: string, now: Date): boolean {
@@ -44,18 +40,12 @@ function isSameLocalDay(iso: string, now: Date): boolean {
 
 export function AdminDashboard({
   orders,
-  initialSelectedOrderId = null,
+  activeTab,
+  selectedOrderId,
+  onShowOrders,
+  onOpenOrder,
   onUpdateOrder,
-  onResetDemoOrders,
-  onBackToStorefront,
 }: AdminDashboardProps) {
-  const [activeTab, setActiveTab] = useState<AdminTab>(
-    initialSelectedOrderId ? 'orders' : 'overview'
-  );
-  const [selectedOrderId, setSelectedOrderId] = useState<string | null>(
-    initialSelectedOrderId
-  );
-  const [confirmReset, setConfirmReset] = useState(false);
   const [adminToast, setAdminToast] = useState<string | null>(null);
 
   // Filters on Orders List
@@ -63,13 +53,6 @@ export function AdminDashboard({
   const [timeFilter, setTimeFilter] = useState<TimeFilter>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | OrderStatus>('all');
   const [paymentFilter, setPaymentFilter] = useState<'all' | PaymentStatus>('all');
-
-  useEffect(() => {
-    if (initialSelectedOrderId) {
-      setSelectedOrderId(initialSelectedOrderId);
-      setActiveTab('orders');
-    }
-  }, [initialSelectedOrderId]);
 
   useEffect(() => {
     if (!adminToast) return;
@@ -190,19 +173,11 @@ export function AdminDashboard({
     payment?: 'all' | PaymentStatus;
     time?: TimeFilter;
   }) => {
-    setSelectedOrderId(null);
-    setActiveTab('orders');
+    onShowOrders();
     setStatusFilter(opts.status ?? 'all');
     setPaymentFilter(opts.payment ?? 'all');
     setTimeFilter(opts.time ?? 'all');
     setSearchQuery('');
-  };
-
-  const handleConfirmResetDemo = () => {
-    onResetDemoOrders();
-    setConfirmReset(false);
-    setSelectedOrderId(null);
-    setAdminToast('Đã khôi phục danh sách đơn hàng mẫu ban đầu');
   };
 
   const handleSaveOrderWithToast = (orderId: string, patch: OrderUpdatePatch) => {
@@ -210,234 +185,17 @@ export function AdminDashboard({
     setAdminToast(`Đã lưu cập nhật cho đơn ${orderId}`);
   };
 
-  const handleOpenDetail = (orderId: string) => {
-    setActiveTab('orders');
-    setSelectedOrderId(orderId);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
 
   return (
-    <div className="min-h-screen bg-white text-[#43302E] flex flex-col">
-      {/* Clear Demo Mode Notice Bar */}
-      <div className="bg-[#FFF1B5] border-b border-[#43302E]/20 px-4 py-2">
-        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs text-[#43302E]">
-          <p className="font-medium">
-            <strong className="font-bold">Chế độ thử nghiệm (Demo):</strong> Đơn hàng lưu cục bộ
-            trên trình duyệt, chưa đồng bộ thật với Google Sheets (ORDERS &amp; ORDER_ITEMS).
-          </p>
-          <button
-            type="button"
-            onClick={onBackToStorefront}
-            className="inline-flex items-center gap-1 font-bold underline underline-offset-2 hover:text-[#2E201F] whitespace-nowrap shrink-0"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Về trang bán hàng</span>
-          </button>
-        </div>
+    <div className="min-h-screen bg-[#fffdf9] text-[#43302E]">
+      <div className="border-b border-[#e5d7c9] bg-[#fff1b5] px-4 py-2 text-xs font-medium sm:px-7">
+        Danh sách đơn hàng được lưu trên trình duyệt này.
       </div>
-
-      {/* Main Workspace: Sidebar (Desktop) + Content */}
-      <div className="flex-1 flex flex-col lg:flex-row">
-        {/* Desktop Sidebar */}
-        <aside className="hidden lg:flex lg:flex-col lg:w-64 shrink-0 border-r border-[#43302E]/15 bg-[#FAF9F7]">
-          <div className="h-16 px-6 flex items-center justify-between border-b border-[#43302E]/15 bg-white">
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedOrderId(null);
-                setActiveTab('overview');
-              }}
-              className="text-left"
-            >
-              <span className="text-xl font-extrabold tracking-[-0.03em] text-[#43302E]">
-                emlee{' '}
-                <span className="font-editorial italic font-semibold">order.</span>
-              </span>
-              <span className="block text-[11px] font-semibold text-[#755E5B]">
-                Sổ quản lý đơn hàng
-              </span>
-            </button>
-          </div>
-
-          <nav aria-label="Menu quản trị" className="p-4 space-y-1.5 flex-1">
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedOrderId(null);
-                setActiveTab('overview');
-              }}
-              className={`w-full h-10 px-3.5 rounded-[4px] text-sm font-semibold flex items-center gap-2.5 transition-colors ${
-                activeTab === 'overview' && !selectedOrder
-                  ? 'bg-[#43302E] text-white'
-                  : 'text-[#43302E] hover:bg-[#C1DBE8]/45'
-              }`}
-            >
-              <LayoutDashboard className="w-4 h-4 shrink-0" />
-              <span>Tổng quan</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedOrderId(null);
-                setActiveTab('orders');
-              }}
-              className={`w-full h-10 px-3.5 rounded-[4px] text-sm font-semibold flex items-center justify-between gap-2 transition-colors ${
-                activeTab === 'orders' || Boolean(selectedOrder)
-                  ? 'bg-[#43302E] text-white'
-                  : 'text-[#43302E] hover:bg-[#C1DBE8]/45'
-              }`}
-            >
-              <span className="inline-flex items-center gap-2.5">
-                <ClipboardList className="w-4 h-4 shrink-0" />
-                <span>Danh sách đơn</span>
-              </span>
-              <span
-                className={`text-xs font-bold price-num px-1.5 py-0.5 rounded-[3px] ${
-                  activeTab === 'orders' || Boolean(selectedOrder)
-                    ? 'bg-[#FFF1B5] text-[#43302E]'
-                    : 'bg-[#43302E]/10 text-[#43302E]'
-                }`}
-              >
-                {orders.length}
-              </span>
-            </button>
-          </nav>
-
-          {/* Sidebar Footer Actions */}
-          <div className="p-4 border-t border-[#43302E]/15 space-y-2 bg-white">
-            <button
-              type="button"
-              onClick={onBackToStorefront}
-              className="w-full h-9 px-3 bg-[#C1DBE8]/55 hover:bg-[#C1DBE8] text-[#43302E] border border-[#43302E]/20 rounded-[4px] text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors"
-            >
-              <Store className="w-3.5 h-3.5" />
-              <span>Xem cửa hàng</span>
-            </button>
-            {confirmReset ? (
-              <div className="p-2.5 bg-[#FFF1B5]/60 border border-[#43302E]/25 rounded-[4px] space-y-2">
-                <p className="text-[11px] font-semibold text-[#43302E] leading-snug">
-                  Khôi phục về đơn mẫu mặc định?
-                </p>
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={handleConfirmResetDemo}
-                    className="flex-1 h-8 px-2 bg-[#43302E] text-white rounded-[3px] text-[11px] font-semibold"
-                  >
-                    Xác nhận
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setConfirmReset(false)}
-                    className="h-8 px-2.5 bg-white text-[#43302E] border border-[#43302E]/20 rounded-[3px] text-[11px] font-medium"
-                  >
-                    Hủy
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setConfirmReset(true)}
-                className="w-full h-9 px-3 bg-white hover:bg-[#FFF1B5]/50 text-[#755E5B] hover:text-[#43302E] border border-[#43302E]/15 rounded-[4px] text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>Khôi phục đơn mẫu</span>
-              </button>
-            )}
-          </div>
-        </aside>
-
-        {/* Mobile & Tablet Top Bar + Tab Navigation */}
-        <div className="lg:hidden sticky top-0 z-30 bg-white border-b border-[#43302E]/15">
-          <div className="px-4 h-14 flex items-center justify-between gap-3">
-            <span className="text-lg font-extrabold tracking-[-0.03em] text-[#43302E] whitespace-nowrap">
-              emlee{' '}
-              <span className="font-editorial italic font-semibold">order.</span>
-              <span className="ml-1.5 text-xs font-semibold text-[#755E5B]">Admin</span>
-            </span>
-
-            <div className="flex items-center gap-2 shrink-0">
-              {confirmReset ? (
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={handleConfirmResetDemo}
-                    className="h-9 px-2.5 bg-[#FFF1B5] text-[#43302E] border border-[#43302E] rounded-[4px] text-xs font-bold whitespace-nowrap"
-                  >
-                    Xác nhận khôi phục
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setConfirmReset(false)}
-                    aria-label="Hủy khôi phục"
-                    className="w-9 h-9 inline-flex items-center justify-center border border-[#43302E]/20 rounded-[4px] text-[#755E5B]"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setConfirmReset(true)}
-                  title="Khôi phục dữ liệu mẫu"
-                  aria-label="Khôi phục dữ liệu mẫu"
-                  className="w-9 h-9 inline-flex items-center justify-center border border-[#43302E]/20 rounded-[4px] text-[#43302E]"
-                >
-                  <RotateCcw className="w-4 h-4" />
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={onBackToStorefront}
-                className="h-9 px-3 bg-[#43302E] text-white rounded-[4px] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap"
-              >
-                <Store className="w-3.5 h-3.5" />
-                <span>Cửa hàng</span>
-              </button>
-            </div>
-          </div>
-
-          <div className="px-4 pb-2.5 flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedOrderId(null);
-                setActiveTab('overview');
-              }}
-              className={`flex-1 h-9 px-3 text-xs font-semibold border rounded-[4px] transition-colors whitespace-nowrap ${
-                activeTab === 'overview' && !selectedOrder
-                  ? 'bg-[#43302E] text-white border-[#43302E]'
-                  : 'bg-white text-[#43302E] border-[#43302E]/20'
-              }`}
-            >
-              Tổng quan
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedOrderId(null);
-                setActiveTab('orders');
-              }}
-              className={`flex-1 h-9 px-3 text-xs font-semibold border rounded-[4px] transition-colors whitespace-nowrap ${
-                activeTab === 'orders' || Boolean(selectedOrder)
-                  ? 'bg-[#43302E] text-white border-[#43302E]'
-                  : 'bg-white text-[#43302E] border-[#43302E]/20'
-              }`}
-            >
-              Danh sách đơn ({orders.length})
-            </button>
-          </div>
-        </div>
-
-        {/* Main Content Viewport */}
-        <main className="flex-1 min-w-0 bg-white">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
             {selectedOrder ? (
               <AdminOrderDetail
                 order={selectedOrder}
-                onBack={() => setSelectedOrderId(null)}
+                onBack={onShowOrders}
                 onSave={handleSaveOrderWithToast}
               />
             ) : activeTab === 'overview' ? (
@@ -614,7 +372,7 @@ export function AdminDashboard({
                     <div className="border border-[#43302E]/18 rounded-[4px] bg-[#FAF9F7] px-6 py-10 text-center">
                       <p className="text-sm font-bold text-[#43302E]">Chưa có đơn hàng nào trong sổ</p>
                       <p className="mt-1 text-xs text-[#755E5B]">
-                        Đặt thử một đơn ngoài trang bán hàng hoặc bấm “Khôi phục đơn mẫu” để xem thử.
+                        Đơn đặt từ trang bán hàng trên trình duyệt này sẽ xuất hiện ở đây.
                       </p>
                     </div>
                   ) : (
@@ -623,7 +381,7 @@ export function AdminDashboard({
                         <button
                           key={order.order_id}
                           type="button"
-                          onClick={() => handleOpenDetail(order.order_id)}
+                          onClick={() => onOpenOrder(order.order_id)}
                           className="w-full p-3.5 sm:px-4 hover:bg-[#FAF9F7] transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-left"
                         >
                           <div className="min-w-0">
@@ -812,7 +570,7 @@ export function AdminDashboard({
                           {filteredOrders.map((order) => (
                             <tr
                               key={order.order_id}
-                              onClick={() => handleOpenDetail(order.order_id)}
+                              onClick={() => onOpenOrder(order.order_id)}
                               className="hover:bg-[#FFF1B5]/25 cursor-pointer transition-colors"
                             >
                               <td className="py-3 px-4 font-bold text-[#43302E] price-num whitespace-nowrap">
@@ -846,7 +604,7 @@ export function AdminDashboard({
                                   type="button"
                                   onClick={(e) => {
                                     e.stopPropagation();
-                                    handleOpenDetail(order.order_id);
+                                    onOpenOrder(order.order_id);
                                   }}
                                   className="text-xs font-semibold text-[#43302E] hover:underline whitespace-nowrap"
                                 >
@@ -865,7 +623,7 @@ export function AdminDashboard({
                         <button
                           key={order.order_id}
                           type="button"
-                          onClick={() => handleOpenDetail(order.order_id)}
+                          onClick={() => onOpenOrder(order.order_id)}
                           className="w-full text-left p-4 bg-white border border-[#43302E]/20 hover:border-[#43302E] rounded-[4px] space-y-2.5 transition-colors"
                         >
                           <div className="flex items-start justify-between gap-2">
@@ -907,8 +665,6 @@ export function AdminDashboard({
               </div>
             )}
           </div>
-        </main>
-      </div>
 
       {/* Admin Operation Feedback Toast */}
       {adminToast && (

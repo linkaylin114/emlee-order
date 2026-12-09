@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, RefreshCw, X } from 'lucide-react';
 import type { CatalogPayload, CatalogProduct, SortOption } from './types/catalog';
 import type { CustomerCheckoutInfo, OrderRecord } from './types/order';
@@ -8,7 +8,6 @@ import { useCart } from './hooks/useCart';
 import { useOrders } from './hooks/useOrders';
 import { Header } from './components/Header';
 import { HeroBanner } from './components/HeroBanner';
-import { CollectionsStrip, type QuickShelfKey } from './components/CollectionsStrip';
 import { CatalogToolbar } from './components/CatalogToolbar';
 import { ProductCard } from './components/ProductCard';
 import { ProductDetailModal } from './components/ProductDetailModal';
@@ -17,7 +16,10 @@ import { OrderSuccessModal } from './components/OrderSuccessModal';
 import { MobileCartBar } from './components/MobileCartBar';
 import { Footer } from './components/Footer';
 import { ScrapbookHeading } from './components/ScrapbookMotifs';
-import { AdminDashboard } from './components/admin/AdminDashboard';
+import { AdminWorkspace } from './components/admin/AdminWorkspace';
+
+const AdminAccess = lazy(() => import('./components/admin/AdminAccess').then(({ AdminAccess }) => ({ default: AdminAccess })));
+const adminLoading = <p role="status" className="p-6 text-sm">Đang mở trang quản trị…</p>;
 
 function isAdminPath(pathname: string): boolean {
   return pathname === '/admin' || pathname.startsWith('/admin/');
@@ -28,7 +30,6 @@ export default function App() {
   const [pathname, setPathname] = useState<string>(() =>
     typeof window !== 'undefined' ? window.location.pathname : '/'
   );
-  const [adminInitialOrderId, setAdminInitialOrderId] = useState<string | null>(null);
 
   const navigate = useCallback((to: string) => {
     if (typeof window === 'undefined') return;
@@ -48,7 +49,7 @@ export default function App() {
   }, []);
 
   // Shared orders state (persisted in localStorage so storefront submissions appear immediately in /admin)
-  const { orders, createOrder, updateOrder, resetDemoOrders } = useOrders();
+  const { orders, createOrder, updateOrder } = useOrders();
 
   // Storefront catalog state
   const [catalog, setCatalog] = useState<CatalogPayload>(() => getDemoCatalogPayload());
@@ -56,7 +57,6 @@ export default function App() {
 
   // Catalog filter & sort states
   const [activeCategoryId, setActiveCategoryId] = useState<string>('all');
-  const [activeShelfKey, setActiveShelfKey] = useState<QuickShelfKey>('all');
   const [activeBrand, setActiveBrand] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [sortBy, setSortBy] = useState<SortOption>('default');
@@ -101,7 +101,7 @@ export default function App() {
       const res = await fetch('/api/catalog', { signal });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = (await res.json()) as CatalogPayload | null;
-      if (data && Array.isArray(data.products) && data.products.length > 0) {
+      if (data && Array.isArray(data.products)) {
         setCatalog(data);
       }
       setCatalogSyncStatus('idle');
@@ -144,17 +144,6 @@ export default function App() {
       if (activeCategoryId !== 'all' && product.category_id !== activeCategoryId) {
         return false;
       }
-      if (activeShelfKey === 'featured' && !product.is_featured) {
-        return false;
-      }
-      if (
-        activeShelfKey !== 'all' &&
-        activeShelfKey !== 'featured' &&
-        activeShelfKey !== 'newest' &&
-        !product.collection_ids.includes(activeShelfKey)
-      ) {
-        return false;
-      }
       if (activeBrand !== 'all' && product.brand !== activeBrand) {
         return false;
       }
@@ -176,11 +165,8 @@ export default function App() {
       return true;
     });
 
-    const effectiveSort: SortOption =
-      activeShelfKey === 'newest' && sortBy === 'default' ? 'newest' : sortBy;
-
     const sorted = [...matched];
-    switch (effectiveSort) {
+    switch (sortBy) {
       case 'price_asc':
         sorted.sort((a, b) => a.minPriceVnd - b.minPriceVnd);
         break;
@@ -196,7 +182,7 @@ export default function App() {
     }
 
     return sorted;
-  }, [catalog.products, activeCategoryId, activeShelfKey, activeBrand, searchQuery, sortBy]);
+  }, [catalog.products, activeCategoryId, activeBrand, searchQuery, sortBy]);
 
   const handleScrollToCatalog = () => {
     catalogSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -209,33 +195,11 @@ export default function App() {
     }, 280);
   };
 
-  const handleSelectShelf = (key: QuickShelfKey) => {
-    setActiveShelfKey(key);
-    if (key === 'newest') {
-      setSortBy('newest');
-    } else if (sortBy === 'newest') {
-      setSortBy('default');
-    }
-    handleScrollToCatalog();
-  };
-
-  const handleSortChange = (nextSort: SortOption) => {
-    setSortBy(nextSort);
-    if (activeShelfKey === 'newest' && nextSort !== 'newest') {
-      setActiveShelfKey('all');
-    }
-  };
-
   const handleResetFilters = () => {
     setActiveCategoryId('all');
-    setActiveShelfKey('all');
     setActiveBrand('all');
     setSearchQuery('');
     setSortBy('default');
-  };
-
-  const handleQuickAdd = (product: CatalogProduct) => {
-    addItem(product, product.defaultVariant, 1);
   };
 
   const handleSubmitOrder = (customer: CustomerCheckoutInfo) => {
@@ -249,31 +213,23 @@ export default function App() {
   const handleOpenAdmin = (orderId?: string) => {
     setSubmittedOrder(null);
     setIsCartOpen(false);
-    setAdminInitialOrderId(orderId ?? null);
-    navigate('/admin');
+    navigate(orderId ? `/admin/orders/${encodeURIComponent(orderId)}` : '/admin');
   };
 
-  // Render dedicated Admin Dashboard at /admin
   if (isAdminPath(pathname)) {
     return (
-      <AdminDashboard
-        orders={orders}
-        initialSelectedOrderId={adminInitialOrderId}
-        onUpdateOrder={updateOrder}
-        onResetDemoOrders={resetDemoOrders}
-        onBackToStorefront={() => {
-          setAdminInitialOrderId(null);
-          navigate('/');
-        }}
-      />
+      <Suspense fallback={adminLoading}>
+        <AdminAccess>{(admin) => (
+          <AdminWorkspace admin={admin} pathname={pathname} orders={orders} navigate={navigate} onUpdateOrder={updateOrder} />
+        )}</AdminAccess>
+      </Suspense>
     );
   }
 
-  const activeCollection = catalog.collections.find((c) => c.collection_id === activeShelfKey);
 
   return (
     <div
-      className={`min-h-screen bg-[#FDF9F0] text-[#4A2511] flex flex-col ${
+      className={`min-h-screen bg-[#FAF3E7] text-[#902E25] flex flex-col ${
         totalItems > 0 ? 'pb-16 md:pb-0' : ''
       }`}
     >
@@ -292,43 +248,29 @@ export default function App() {
           settings={catalog.settings}
           collageProducts={heroCollageProducts}
           onExploreCatalog={handleScrollToCatalog}
-          onSelectFeatured={() => handleSelectShelf('featured')}
           onOpenProduct={setSelectedProduct}
-        />
-
-        {/* Scrapbook Directory Sheet: Curated Collections & Featured/New Shelf */}
-        <CollectionsStrip
-          collections={catalog.collections}
-          activeFilterKey={activeShelfKey}
-          onSelectShelf={handleSelectShelf}
         />
 
         {/* Warm Cream Paper Product Catalog Section */}
         <section
           id="catalog"
           ref={catalogSectionRef}
-          className="scroll-mt-20 bg-[#FDF9F0] py-10 sm:py-14"
+          className="scroll-mt-20 bg-[#FAF3E7] py-10 sm:py-14"
         >
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             {/* Scrapbook Cursor-Bracket Catalog Heading */}
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-7">
               <div>
                 <ScrapbookHeading as="h2" size="xl" showAsterisk="right">
-                  {activeShelfKey === 'featured'
-                    ? 'Món ngon không thể bỏ qua'
-                    : activeShelfKey === 'newest'
-                      ? 'Hàng mới lên kệ!'
-                      : activeCollection
-                        ? activeCollection.name
-                        : 'Tiệm tạp hóa nhà Emlee'}
+                  Món ngon không thể bỏ qua
                 </ScrapbookHeading>
-                <p className="mt-2 text-sm sm:text-[15px] text-[#7A5C4B]">
+                <p className="mt-2 text-sm sm:text-[15px] text-[#795149]">
                   Hôm nay cả nhà thèm món gì ta?
                 </p>
               </div>
 
               {catalog.meta.isDemoData && (
-                <p className="text-xs text-[#7A5C4B]">
+                <p className="text-xs text-[#795149]">
                   Bản xem trước dữ liệu mẫu · Đơn vị VNĐ
                 </p>
               )}
@@ -338,7 +280,7 @@ export default function App() {
             {catalogSyncStatus === 'error' && (
               <div
                 role="alert"
-                className="mb-4 px-4 py-2.5 bg-[#F6F0A3]/65 border border-[#4A2511]/20 rounded-[4px] flex flex-wrap items-center justify-between gap-2 text-xs text-[#4A2511]"
+                className="mb-4 px-4 py-2.5 bg-[#F5B6C4]/65 border border-[#902E25]/20 rounded-[4px] flex flex-wrap items-center justify-between gap-2 text-xs text-[#902E25]"
               >
                 <span>
                   Chưa thể đồng bộ lại danh mục từ máy chủ — đang hiển thị danh mục mẫu dự phòng.
@@ -346,7 +288,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => fetchCatalog()}
-                  className="inline-flex items-center gap-1.5 font-bold underline underline-offset-2 hover:text-[#33180A]"
+                  className="inline-flex items-center gap-1.5 font-bold underline underline-offset-2 hover:text-[#57201E]"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
                   <span>Thử tải lại</span>
@@ -360,7 +302,6 @@ export default function App() {
               brands={availableBrands}
               activeCategoryId={activeCategoryId}
               activeBrand={activeBrand}
-              hasShelfFilter={activeShelfKey !== 'all'}
               searchQuery={searchQuery}
               sortBy={sortBy}
               totalResults={filteredProducts.length}
@@ -368,24 +309,24 @@ export default function App() {
               onSelectCategory={setActiveCategoryId}
               onSelectBrand={setActiveBrand}
               onSearchChange={setSearchQuery}
-              onSortChange={handleSortChange}
+              onSortChange={setSortBy}
               onResetFilters={handleResetFilters}
             />
 
             {/* Product Grid: 2 mobile · 3 tablet · 4–5 desktop */}
             {catalog.products.length === 0 ? (
-              <div className="mt-8 bg-[#FFFDF8] border border-[#4A2511]/20 rounded-[5px] px-6 py-12 text-center">
-                <p className="text-xl font-extrabold text-[#4A2511]">
+              <div className="mt-8 bg-[#FFF8ED] border border-[#902E25]/20 rounded-[5px] px-6 py-12 text-center">
+                <p className="text-xl font-extrabold text-[#902E25]">
                   Kệ hàng đang được cập nhật món mới!
                 </p>
-                <p className="mt-2 text-sm text-[#7A5C4B] max-w-md mx-auto">
+                <p className="mt-2 text-sm text-[#795149] max-w-md mx-auto">
                   Hiện chưa có sản phẩm nào hiển thị. Bạn thử tải lại danh mục sau vài giây nhé.
                 </p>
                 <button
                   type="button"
                   onClick={() => fetchCatalog()}
                   disabled={catalogSyncStatus === 'loading'}
-                  className="mt-5 px-5 py-2.5 bg-[#4A2511] text-[#FDF9F0] text-sm font-semibold rounded-[4px] hover:bg-[#33180A] disabled:opacity-60 inline-flex items-center gap-2 transition-colors"
+                  className="mt-5 px-5 py-2.5 bg-[#902E25] text-[#FAF3E7] text-sm font-semibold rounded-[4px] hover:bg-[#57201E] disabled:opacity-60 inline-flex items-center gap-2 transition-colors"
                 >
                   <RefreshCw className={`w-4 h-4 ${catalogSyncStatus === 'loading' ? 'animate-spin' : ''}`} />
                   <span>{catalogSyncStatus === 'loading' ? 'Đang tải...' : 'Tải lại danh mục'}</span>
@@ -398,22 +339,21 @@ export default function App() {
                     key={product.product_id}
                     product={product}
                     onOpenDetail={setSelectedProduct}
-                    onQuickAdd={handleQuickAdd}
                   />
                 ))}
               </div>
             ) : (
-              <div className="mt-8 bg-[#F6F0A3]/35 border border-[#4A2511]/20 rounded-[5px] px-6 py-12 text-center">
-                <p className="text-xl font-extrabold text-[#4A2511]">
+              <div className="mt-8 bg-[#F5B6C4]/35 border border-[#902E25]/20 rounded-[5px] px-6 py-12 text-center">
+                <p className="text-xl font-extrabold text-[#902E25]">
                   Không tìm thấy món bạn đang tìm rồi!
                 </p>
-                <p className="mt-2 text-sm text-[#7A5C4B] max-w-md mx-auto">
+                <p className="mt-2 text-sm text-[#795149] max-w-md mx-auto">
                   Thử đổi từ khóa khác hoặc xem lại toàn bộ bánh kẹo đang có trên kệ nhà Emlee nhé.
                 </p>
                 <button
                   type="button"
                   onClick={handleResetFilters}
-                  className="mt-5 px-5 py-2.5 bg-[#4A2511] text-[#FDF9F0] text-sm font-semibold rounded-[4px] hover:bg-[#33180A] transition-colors"
+                  className="mt-5 px-5 py-2.5 bg-[#902E25] text-[#FAF3E7] text-sm font-semibold rounded-[4px] hover:bg-[#57201E] transition-colors"
                 >
                   Xem toàn bộ tiệm
                 </button>
@@ -473,19 +413,19 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-16 md:bottom-6 right-4 z-40 max-w-xs sm:max-w-sm bg-[#FDF9F0] border border-[#4A2511] rounded-[5px] px-4 py-3 flex items-center gap-3 shadow-sm"
+          className="fixed bottom-16 md:bottom-6 right-4 z-40 max-w-xs sm:max-w-sm bg-[#FAF3E7] border border-[#902E25] rounded-[5px] px-4 py-3 flex items-center gap-3 shadow-sm"
         >
-          <span className="w-6 h-6 bg-[#F6F0A3] text-[#4A2511] border border-[#4A2511]/25 rounded-[3px] inline-flex items-center justify-center shrink-0">
+          <span className="w-6 h-6 bg-[#F5B6C4] text-[#902E25] border border-[#902E25]/25 rounded-[3px] inline-flex items-center justify-center shrink-0">
             <Check className="w-3.5 h-3.5" />
           </span>
-          <span className="text-xs sm:text-sm font-medium text-[#4A2511] flex-1">
+          <span className="text-xs sm:text-sm font-medium text-[#902E25] flex-1">
             {toastMessage}
           </span>
           <button
             type="button"
             onClick={dismissToast}
             aria-label="Đóng thông báo"
-            className="text-[#7A5C4B] hover:text-[#4A2511]"
+            className="text-[#795149] hover:text-[#902E25]"
           >
             <X className="w-4 h-4" />
           </button>

@@ -22,11 +22,11 @@ export function ProductImage({
         role="img"
         aria-label={alt}
       >
-        <div className="bg-white border border-[#43302E]/30 px-4 py-3 rounded-[4px]">
-          <span className="font-bold tracking-tight text-base text-[#43302E] block leading-none">
+        <div className="bg-white border border-[#642D29]/30 px-4 py-3 rounded-[4px]">
+          <span className="font-bold tracking-tight text-base text-[#642D29] block leading-none">
             emlee order<span className="font-editorial italic">.</span>
           </span>
-          <span className="text-[11px] text-[#755E5B] mt-1 block">Đồ ngon đang lên kệ</span>
+          <span className="text-[11px] text-[#79544D] mt-1 block">Đồ ngon đang lên kệ</span>
         </div>
       </div>
     );

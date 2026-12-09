@@ -6,3 +6,10 @@ coverage/
 *.log
 .env*
 !.env.example
+
+.catalog-overrides.json*
+.catalog-standalone.json*
+.catalog-published/
+.catalog-categories.json*
+.catalog-editor-images/
+.catalog-price-settings.json*
