@@ -229,26 +229,19 @@ export function HeroBanner({
               <ChocolateSticker className="hero-sticker hero-sticker-late w-8 h-10 rotate-12" />
             </div>
 
-            {/* High-Contrast Warm Cream Paper Note Card for Subtext & Primary CTAs */}
-            <div className="hero-hover-frame mt-6 sm:mt-8 bg-[#FAF3E7]/95 border border-[#902E25]/15 rounded-[6px] px-5 py-5 sm:px-8 sm:py-6 max-w-xl mx-auto shadow-[0_3px_0_rgba(125,43,37,0.06)]">
-              <p className="text-[14.5px] sm:text-[15.5px] leading-[1.7] text-[#902E25]/90">
+            <div className="mx-auto mt-8 flex max-w-lg flex-col items-center gap-5 px-3 sm:mt-10 sm:gap-6">
+              <p className="text-pretty text-[14.5px] leading-[1.75] text-[#902E25]/90 sm:text-[15.5px]">
                 Tết có thể thiếu người yêu, chứ bánh kẹo thì nhất định không được thiếu. Ghé Emlee
                 sắm chút đồ ngon, ăn Tết cho trọn vị nha!
               </p>
-
-              {/* CTA Row */}
-              <div className="mt-5 flex flex-wrap items-center justify-center gap-3.5 sm:gap-5">
-                <button
-                  type="button"
-                  onClick={onExploreCatalog}
-                  className="inline-flex items-center gap-2.5 h-11 sm:h-12 px-6 bg-[#902E25] text-[#FAF3E7] hover:bg-[#57201E] rounded-[4px] text-sm sm:text-[15px] font-semibold transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#902E25]"
-                >
-                  <span>Đi sắm Tết thôi!</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-
-
-              </div>
+              <button
+                type="button"
+                onClick={onExploreCatalog}
+                className="group inline-flex h-11 items-center gap-2.5 whitespace-nowrap rounded-full bg-[#902E25] px-6 text-sm font-semibold text-[#FAF3E7] shadow-[0_3px_0_#70221B] transition-colors hover:bg-[#7C241D] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#902E25] sm:h-12 sm:px-7 sm:text-[15px]"
+              >
+                <span>Đi sắm Tết thôi!</span>
+                <ArrowRight aria-hidden="true" className="h-4 w-4 motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5" />
+              </button>
             </div>
           </div>
         </div>
