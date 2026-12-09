@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowRight, ImagePlus, Plus, Trash2, Upload } from 'lucide-r
 import { DEMO_IMAGES } from '../../data/demoCatalog';
 import type { CategoryRow, CollectionRow, EditableCatalogProduct, ProductEditorImage, VariantRow } from '../../types/catalog';
 import { ProductImage } from '../ProductImage';
-import { ImageImportPanel, type DriveImportFolder, type ImportedImage, type SourceTranslations } from './ImageImportPanel';
+import { ImageImportPanel, type DriveImportFolder, type ImportedImage, type SourceTranslations, type TranslateOptions } from './ImageImportPanel';
 import { estimateSellingPrice, type SellingPriceSettings, type PriceEstimateInputs } from '../../utils/sellingPriceEstimate';
 import { formatVnd } from '../../utils/format';
 import type { ProductSourceVariant, TranslatedSourceVariant } from './productSourceVariants';
@@ -21,7 +21,7 @@ interface EditorProps {
   onAddCategory: (name: string) => Promise<string>;
   onReadDrive: (link: string) => Promise<DriveImportFolder>;
   onReadDriveHtml: (link: string, fileId: string) => Promise<string>;
-  onTranslate: (fields: ProductSourceValues, variants: ProductSourceVariant[]) => Promise<SourceTranslations | null>;
+  onTranslate: (fields: ProductSourceValues, variants: ProductSourceVariant[], options?: TranslateOptions) => Promise<SourceTranslations | null>;
   onSave: (product: ProductEditorValues) => void;
 }
 

@@ -7,15 +7,38 @@
 
 | Mục | Giá trị |
 | --- | --- |
-| Cập nhật lần cuối | 2026-12-09 |
-| Branch làm việc | `docs/project-knowledge` (tạo từ `origin/emlee-local-deploy`) |
-| Commit nền | `a86be42` "Paginate the storefront catalog after three rows" |
+| Cập nhật lần cuối | 2026-12-10 |
+| Branch làm việc | `feature/gemini-translation` (tạo từ `docs/project-knowledge`, nền `origin/emlee-local-deploy`) |
+| Commit nền | `c443e17` (docs) trên `a86be42` |
 | Nhánh chứa code production | `emlee-local-deploy` (**không phải** `main`) |
 | Production | https://emlee-order.linkaylin411.workers.dev/ — `/api/health` ok, `/api/catalog` 21 sản phẩm (kiểm tra 2026-12-09) |
-| Nhiệm vụ kế tiếp chính | TODO **P0-1** — tích hợp Gemini Free tier (chưa bắt đầu) |
+| Nhiệm vụ kế tiếp chính | TODO **P0-1** — code Gemini đã xong, **chờ merge/deploy + thử production với khóa thật** |
 | Deploy | Không deploy trong nhiệm vụ gần nhất |
 
 ## Nhật ký bàn giao
+
+### 2026-12-10 — Tích hợp Gemini (Free tier) cho dịch tự động sản phẩm
+
+- **Agent:** Claude Code. **Branch:** `feature/gemini-translation` (từ `docs/project-knowledge`). **Commit:** xem `git log` (một commit cuối nhiệm vụ).
+- **Nhiệm vụ:** TODO P0-1.
+- **Đã hoàn thành (code):**
+  - `server/productTranslation.ts` viết lại: gọi Gemini REST bằng `fetch` (khóa trong header `x-goog-api-key`), đọc secret **`EMLEE_TRANS`** (fallback `GEMINI_API_KEY`), model `gemini-2.5-flash-lite` → dự phòng `gemini-2.5-flash` khi 404, `responseSchema` JSON, một request cho mọi trường + SKU, kiểm tra chữ Hán/số liệu, cache 24 giờ, giới hạn tần suất (8/phút, 60/giờ mỗi admin; 12/phút toàn cục), backoff khi 429, timeout 20 s, mã lỗi có thông báo tiếng Việt.
+  - `worker.ts`, `server.ts`: truyền email admin (chỉ để rate limit), `only`, `force`; trả `{translations, uncertain, cached, model, error}`. Xác thực admin giữ nguyên (đã có trước khi vào action).
+  - UI (`ImageImportPanel.tsx`, `AdminCatalog.tsx`, `ProductEditor.tsx`, mới `translationCache.ts`): nút Dịch lại từng trường/SKU, Dịch lại toàn bộ, loading, cache `localStorage`, nhãn Đã chỉnh tay, cảnh báo Cần kiểm tra, không ghi đè mục chỉnh tay (dịch lại từng mục có `confirm`). Checkbox, form, dữ liệu gốc không đổi.
+  - `scripts/check-product-translation.ts` + `npm run test:translation`; `.env.example` thêm `EMLEE_TRANS`.
+  - Tài liệu cập nhật: FEATURES (B7), DEPLOYMENT (secret + mục 7b), ARCHITECTURE, AGENTS, TODO, CHANGELOG.
+- **File đã sửa:** `server/productTranslation.ts`, `worker.ts`, `server.ts`, `src/components/admin/{ImageImportPanel,AdminCatalog,ProductEditor}.tsx`, `package.json` (chỉ thêm script), `.env.example`, `AGENTS.md`, `docs/*`. **Mới:** `src/components/admin/translationCache.ts`, `scripts/check-product-translation.ts`.
+- **Quyết định & lý do:**
+  1. Đọc `EMLEE_TRANS` trong code thay vì bắt người dùng tạo secret mới (người dùng đã lưu sẵn tên này).
+  2. REST `fetch` thay SDK `@google/genai`: nhẹ, tránh rủi ro tương thích Workers; không đổi dependency.
+  3. Lỗi dịch trả HTTP 200 + `error` để UI hiện thông báo mà vẫn dùng bản nháp từ điển (dữ liệu gốc không bao giờ bị đụng).
+  4. Rate limit/cache trong bộ nhớ isolate (không thêm KV/D1 → không phát sinh dịch vụ mới). Hạn chế: không chia sẻ giữa isolate.
+- **Kết quả build/test (2026-12-10):** `npm run lint` pass; `npm run build` pass (JS chính ≈ 440 kB); `npm run test:translation` → **21/21 pass** (mock fetch: batch 1 request, key chỉ ở header, không gửi dữ liệu khách, cache/force/only, 429+backoff, 400/403 key, timeout, JSON lỗi, 5xx, fallback model, rate limit, kiểm tra số/chữ Hán).
+  - **CHƯA chạy:** gọi Gemini thật (không có khóa trong môi trường agent), giao diện trình duyệt, đăng nhập admin, `wrangler dev/deploy`, Worker với secret thật. Logic UI mới (`retranslate`, giữ mục chỉnh tay) chỉ được kiểm bằng `tsc` + đọc code, **chưa kiểm thử tương tác**.
+- **Trạng thái deployment:** chưa merge, chưa deploy, chưa push (nếu chưa có yêu cầu).
+- **Dang dở / rủi ro:** model Free tier còn khả dụng hay không **[CẦN XÁC MINH]**; `process.env.EMLEE_TRANS` trong Worker **[CẦN XÁC MINH]** (nếu rỗng, UI báo "Chưa cấu hình khóa Gemini"); `@google/genai` còn trong `package.json` nhưng không dùng; giới hạn tần suất là best-effort.
+- **Bước tiếp theo đề xuất:** (1) Người dùng duyệt PR; (2) deploy theo DEPLOYMENT 7b; (3) thử với một sản phẩm thật và báo kết quả; (4) sau đó mới đánh P0-1 `Hoàn thành`.
+- **Lưu ý cho AI tiếp theo:** đừng đưa nội dung đơn/khách vào bất kỳ request AI nào; giữ `SYSTEM_INSTRUCTION` đồng bộ với FEATURES B7; khi sửa API `translate_product_details` nhớ cập nhật cả `worker.ts` và `server.ts`.
 
 ### 2026-12-09 — Lập bộ tài liệu quản lý & chuyển giao dự án
 

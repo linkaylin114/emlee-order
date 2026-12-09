@@ -63,7 +63,7 @@ server/                      Module backend dùng chung cho cả worker.ts và s
   storeCategoryService.ts    Danh mục
   sellingPriceSettings.ts    Cấu hình công thức giá
   driveFolderImport.ts       Đọc thư mục Google Drive công khai (ảnh + HTML)
-  productTranslation.ts      Dịch Trung→Việt bằng Gemini (cần GEMINI_API_KEY)
+  productTranslation.ts      Dịch Trung→Việt bằng Gemini REST (secret EMLEE_TRANS; fallback GEMINI_API_KEY)
   adminAuth.ts               Xác thực admin cho Express (firebase-admin)
   googleOAuth.ts, googleDriveOAuth.ts, sheetsAdapter.ts, driveMediaService.ts, catalogService.ts
                              Luồng Google Sheets/Drive OAuth (chủ yếu cho server.ts)
@@ -130,12 +130,13 @@ Quy tắc:
 
 ## 9. Quy trình kiểm thử
 
-Hiện **không có test tự động** (không có framework test, không có file `*.test.*`). Kiểm tra tối thiểu:
+Chưa có framework test. Chỉ có kiểm tra offline cho dịch Gemini (`npm run test:translation`, mock `fetch`, không cần khóa). Kiểm tra tối thiểu:
 
 ```bash
 npm install
 npm run lint     # tsc --noEmit
 npm run build    # vite build -> dist/
+npm run test:translation   # 21 kiểm tra offline cho server/productTranslation.ts
 ```
 
 Kiểm thử thủ công theo nhiệm vụ (chạy `npm run dev`, mở http://localhost:3000):

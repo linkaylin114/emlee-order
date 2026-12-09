@@ -73,9 +73,9 @@ Chỉ ghi **tên và mục đích** (đặt bằng `wrangler secret put <TÊN>` 
 | `FIREBASE_AUTH_DOMAIN` | Biến | Có (admin) | Auth domain cho đăng nhập Google |
 | `FIREBASE_WEB_APP_ID` | Biến | Có (admin) | App ID Firebase web |
 | `ADMIN_GOOGLE_EMAILS` | Biến/Secret | Có (admin) | Danh sách email Google được vào Admin, phân tách bằng dấu phẩy |
-| `GEMINI_API_KEY` | **Secret** | Chỉ khi dùng dịch tự động | Khóa Gemini mà **code đang đọc**. Placeholder `MY_GEMINI_API_KEY` bị coi là chưa cấu hình |
-| `GEMINI_PRODUCT_TRANSLATION_MODEL` | Biến | Không | Ghi đè model dịch (mặc định `gemini-2.5-flash-lite`) |
-| `EMLEE_TRANS` | **Secret** | — | Tên secret **người dùng đã lưu** trên Cloudflare cho khóa Gemini Free tier. **Code hiện KHÔNG đọc tên này** — xem [TODO.md](TODO.md) P0-1 |
+| `EMLEE_TRANS` | **Secret** | Chỉ khi dùng dịch tự động | **Khóa Gemini (Free tier) — tên secret production.** Code đọc tên này trước tiên |
+| `GEMINI_API_KEY` | Secret/`.env` | Không | Phương án dự phòng (hữu ích cho `.env` local). Placeholder `MY_GEMINI_API_KEY` bị coi là chưa cấu hình |
+| `GEMINI_PRODUCT_TRANSLATION_MODEL` | Biến | Không | Ghi đè model dịch (mặc định `gemini-2.5-flash-lite`, dự phòng `gemini-2.5-flash`); chỉ nhận chữ/số/`.`/`-` |
 | `EMLEE_WORKER` | Biến (`wrangler.jsonc`) | Có | Đặt `1` trong Worker |
 | `CATALOG_DATA_SOURCE` | Biến (`wrangler.jsonc`) | — | `demo` hoặc `google_sheets` |
 | `APP_URL` | Biến | Không | Có trong `.env.example`; **[CẦN XÁC MINH]** có được code dùng không |
@@ -94,6 +94,15 @@ npx wrangler deploy                  # cần: wrangler login, đúng tài khoả
 ```
 
 Tuyệt đối: **không deploy khi chưa được người dùng xác nhận**; không deploy từ nhánh chưa lint/build thành công. Nếu production thực tế deploy qua Cloudflare Git integration (tự build khi push), hãy ghi lại cấu hình build (lệnh, nhánh theo dõi) vào mục này **[CẦN XÁC MINH]**.
+
+### 7b. Deploy tính năng dịch Gemini (hướng dẫn)
+
+1. **Secret:** `EMLEE_TRANS` đã được lưu trên Cloudflare (người dùng xác nhận). Kiểm tra tên (không xem giá trị): `npx wrangler secret list` hoặc Dashboard → Worker `emlee-order` → Settings → Variables and Secrets. Nếu thiếu: `npx wrangler secret put EMLEE_TRANS` (dán khóa ở prompt, **không** đưa vào lệnh/commit).
+2. **Free tier:** dùng khóa từ Google AI Studio của dự án **chưa gắn billing**; không bật thanh toán. Code chỉ báo lỗi quota, không tự chuyển gói.
+3. **Kiểm tra trước:** `npm run lint && npm run build && npm run test:translation`.
+4. **Deploy** (khi người dùng đồng ý): `npx wrangler deploy` từ nhánh đã duyệt (xem mục 7).
+5. **Kiểm thử trên production** (đăng nhập `/admin` → Sản phẩm → thêm/sửa → Nhập ảnh/thông tin): chọn file HTML hoặc thư mục Drive có chữ Hán → **Lấy thông tin & dịch sang tiếng Việt**. Kỳ vọng: bản nháp tiếng Việt, không còn thông báo "Chưa cấu hình khóa Gemini"; bấm **Dịch lại** ở một trường → đổi/giữ; sửa tay một trường rồi **Dịch lại toàn bộ** → trường đó được giữ nguyên. Nếu thấy "Khóa Gemini không hợp lệ" → kiểm tra giá trị secret; "hết hạn mức" → đợi và thử lại.
+6. Xem log lỗi: `npx wrangler tail` (log chỉ ghi mã lỗi như `quota`, `invalid_key`, không ghi khóa hay nội dung sản phẩm).
 
 ## 8. Kiểm tra sau khi deploy (smoke test)
 
@@ -118,7 +127,7 @@ Kiểm tra thủ công: trang chủ tải đúng sản phẩm; thêm giỏ → g
 | "Supabase catalog changed or could not be saved. Retry the update." | Xung đột `revision` (hai lần lưu đồng thời) | Tải lại và lưu lại |
 | "Đơn vừa được cập nhật. Vui lòng tải lại và thử lại." (409) | Xung đột `revision` của đơn | Tải lại danh sách đơn |
 | "Giá sản phẩm đã thay đổi…" (409) khi gửi đơn | Giá giỏ hàng cũ so với giá server | Khách làm mới trang |
-| Dịch tự động không ra kết quả | Không có `GEMINI_API_KEY` (hoặc còn placeholder), văn bản không có chữ Hán, lỗi/timeout 12 s (server nuốt lỗi và trả `translations: null`) | Xem TODO P0-1; client dùng từ điển cục bộ dự phòng |
+| Dịch tự động không ra kết quả | Admin thấy thông báo tiếng Việt: thiếu/sai khóa (`EMLEE_TRANS`), hết quota (429), quá nhanh (giới hạn nội bộ), timeout 20 s, JSON lỗi; hoặc văn bản không có chữ Hán (không cần dịch) | Làm theo thông báo; mục 7b; client vẫn có bản nháp từ điển cục bộ |
 | Ảnh nhập từ Drive không hiện | Thư mục không công khai, hoặc Drive chặn thumbnail | Dùng ảnh tải từ máy (≤ 1 MB) |
 
 ## 10. Rollback

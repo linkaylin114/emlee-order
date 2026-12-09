@@ -66,10 +66,17 @@
 ### B6. Cấu hình giá đề xuất — ✅
 - 5 tham số (tỷ giá, ship/kg, ngưỡng, lãi dưới/trên ngưỡng), có ví dụ tính trực tiếp. Áp cho lần tính sau; giá đã lưu giữ nguyên. **File:** `PricingSettingsPanel.tsx`, `server/sellingPriceSettings.ts`, `src/utils/sellingPriceEstimate.ts`.
 
-### B7. Dịch tự động nội dung sản phẩm (Trung → Việt) — 🔶
-- **Hai lớp:** (1) từ điển cụm từ cục bộ ở client (`productSourceDetails.ts`, luôn chạy được); (2) gọi `translate_product_details` → Gemini qua `server/productTranslation.ts`, chỉ khi có `GEMINI_API_KEY`, có chữ Hán trong nội dung, timeout 12 s; lỗi bị nuốt → trả `translations: null` và client dùng lớp (1).
-- **Trạng thái:** Code đã có từ trước (cải tiến tiêu đề: commit `7e68566`). **Người dùng đã lưu secret `EMLEE_TRANS` trên Cloudflare nhưng code đọc `GEMINI_API_KEY` → chưa khớp. Chưa xác nhận tích hợp Gemini Free tier thành công.** Xem [TODO.md](TODO.md) P0-1.
-- **Giới hạn:** Free tier có giới hạn tốc độ/số lượt (**[CẦN XÁC MINH]** theo chính sách hiện hành của Google); chưa có thông báo lỗi rõ cho admin khi Gemini không phản hồi (im lặng dùng từ điển).
+### B7. Dịch tự động nội dung sản phẩm (Trung → Việt) bằng Gemini — 🔶 (đã code + kiểm thử offline; **chưa kiểm chứng trên production với khóa thật**)
+- **Luồng:** Nhập từ file HTML/Drive → bấm **"Lấy thông tin & dịch sang tiếng Việt"** → tên, thương hiệu, xuất xứ, hạn dùng, bảo quản, mô tả ngắn/dài **và tên phân loại SKU** được gom vào **một request** `translate_product_details` → backend gọi Gemini (REST, `responseSchema` JSON) → bản nháp hiển thị cạnh bản gốc; checkbox và nút "Điền các trường đã chọn"/"Thêm phân loại đã chọn" **giữ nguyên**.
+- **Bổ sung UI:** nút **Dịch lại** từng trường và từng phân loại; **Dịch lại toàn bộ**; trạng thái "Đang dịch bằng AI…"; nhãn **Đã chỉnh tay**; cảnh báo **Cần kiểm tra** khi còn chữ Hán, số liệu khác bản gốc hoặc AI báo chưa chắc.
+- **Không ghi đè nội dung chỉnh tay:** "Dịch lại toàn bộ" và bấm lại nút "Lấy thông tin…" bỏ qua mục đã sửa tay (nếu nguồn không đổi); dịch lại **từng mục** chỉ thay thế sau khi admin xác nhận.
+- **Cache:** (1) trình duyệt admin (`localStorage`, `emlee_translation_cache_v1`, ≤ 300 mục, 30 ngày); (2) bộ nhớ Worker (≤ 500 mục, 24 giờ). "Dịch lại" bỏ qua cache.
+- **Quy tắc dịch** nằm ở `SYSTEM_INSTRUCTION` trong `server/productTranslation.ts` (tên ngắn gọn, giữ thương hiệu/số liệu/đơn vị, không thêm thông tin, báo mục chưa chắc). Server kiểm tra lại: còn chữ Hán hoặc thiếu số từ bản gốc → đánh dấu "cần kiểm tra".
+- **Bảo mật:** khóa chỉ ở backend (secret `EMLEE_TRANS`; fallback `GEMINI_API_KEY` cho `.env` local); endpoint yêu cầu quyền admin; chỉ 7 trường sản phẩm + tên phân loại được gửi (không dữ liệu khách/đơn); giới hạn 20.000 ký tự, ≤ 100 phân loại; giới hạn tần suất 8 yêu cầu/phút/admin, 60/giờ/admin, 12/phút toàn hệ thống (theo từng isolate Worker — best effort); khi gặp 429 server tạm dừng gọi Gemini theo `Retry-After`.
+- **Lỗi → thông báo tiếng Việt, dữ liệu gốc giữ nguyên, vẫn dùng bản nháp từ điển cục bộ:** chưa cấu hình khóa, khóa sai, hết quota, quá nhanh, timeout (20 s), JSON không hợp lệ, Gemini không khả dụng.
+- **File:** `server/productTranslation.ts`, `worker.ts`, `server.ts`, `src/components/admin/AdminCatalog.tsx` (`translateProduct`), `ImageImportPanel.tsx`, `translationCache.ts`, `scripts/check-product-translation.ts`.
+- **Model:** mặc định `gemini-2.5-flash-lite`, tự thử `gemini-2.5-flash` nếu model không tồn tại (404); ghi đè bằng `GEMINI_PRODUCT_TRANSLATION_MODEL`. Model nào còn Free tier vào thời điểm deploy: **[CẦN XÁC MINH]**.
+- **Giới hạn:** không dùng được hết Free tier nếu hạn mức Google thay đổi; giới hạn tần suất không chia sẻ giữa các isolate; chưa thử bằng khóa thật và giao diện thật (xem HANDOFF).
 
 ## C. Hệ thống / nền tảng
 
@@ -85,7 +92,6 @@
 
 ## D. Dự kiến (chưa có code)
 
-- 📝 Tích hợp Gemini Free tier hoàn chỉnh cho dịch tự động (xem B7, TODO P0-1) — **chưa xác nhận**.
 - 📝 Thông báo đơn mới cho chủ shop; xóa/lưu trữ đơn; xuất báo cáo; tìm kiếm/lọc đơn phía server; test tự động; CI; tên miền riêng. (Đề xuất, chưa có yêu cầu chính thức — xem [TODO.md](TODO.md).)
 
 ## E. Không có (đã xác minh)

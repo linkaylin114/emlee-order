@@ -114,7 +114,10 @@ async function adminCatalog(request: Request) {
     }
   }
   if (action === 'translate_product_details') {
-    return json({ translations: await translateCatalogFields(body.fields, body.variantNames).catch(() => null) });
+    // Only product text is forwarded to Gemini; the admin identity is used for rate limiting only.
+    return json(await translateCatalogFields(body.fields, body.variantNames,
+      { actor: member.email, only: body.only, force: body.force === true })
+      .catch(() => ({ translations: null, uncertain: [], cached: [], error: { code: 'unavailable', message: 'Không dịch được lúc này. Dữ liệu gốc được giữ nguyên.' } })));
   }
 
   const state = await readWorkerCatalogState();

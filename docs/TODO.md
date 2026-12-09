@@ -10,28 +10,14 @@
 ## P0 — Critical
 
 ### P0-1. Tích hợp Google Gemini API (Free tier) cho dịch tự động sản phẩm trong Admin
-- **Trạng thái:** `Chưa bắt đầu` — **chưa được xác nhận tích hợp và kiểm thử thành công.**
-- **Mục tiêu:** Chức năng "dịch tự động" khi nhập sản phẩm (Trung → Việt) dùng được Gemini Free tier ở production.
-- **Bối cảnh đã xác minh:**
-  - Người dùng đã lưu API key trong **Cloudflare Workers Secrets** với tên **`EMLEE_TRANS`** (người dùng cung cấp, **không thể xác minh từ repo**; không ghi giá trị).
-  - Code dịch **đã tồn tại**: `server/productTranslation.ts` (thư viện `@google/genai`, model mặc định `gemini-2.5-flash-lite`, timeout 12 s, `responseMimeType: application/json`) được gọi qua `POST /api/admin/catalog` với `action: "translate_product_details"` (`worker.ts`, `server.ts`), client gọi từ `AdminCatalog.tsx` (`translateProduct`) → `ImageImportPanel.tsx`.
-  - **Sai khác tên secret:** code đọc `process.env.GEMINI_API_KEY`, **không** đọc `EMLEE_TRANS`. Nếu `GEMINI_API_KEY` không có (hoặc là placeholder `MY_GEMINI_API_KEY`) hàm trả `null` và client âm thầm dùng từ điển cục bộ → người dùng sẽ không thấy lỗi.
-  - Server nuốt mọi lỗi (`.catch(() => null)`), nên lỗi Gemini (sai key, hết quota, mạng) **không hiển thị** cho admin.
-  - `.env.example` có `GEMINI_API_KEY` nhưng ghi là "optional"; `metadata.json` còn cờ AI Studio `MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API` (di sản).
-- **Việc cần làm (đề xuất, chờ người dùng chọn hướng):**
-  1. **Quyết định tên secret** — (a) thêm secret `GEMINI_API_KEY` trên Cloudflare (không sửa code); hoặc (b) sửa `productTranslation.ts` đọc `EMLEE_TRANS` (có thể fallback `GEMINI_API_KEY`), cập nhật `.env.example` và [DEPLOYMENT.md](DEPLOYMENT.md). Đây là thay đổi cấu hình/secret → **hỏi người dùng trước**.
-  2. Kiểm chứng `@google/genai` chạy được trong runtime Workers (`nodejs_compat`); nếu không, gọi REST Gemini bằng `fetch`.
-  3. Kiểm chứng `process.env.<SECRET>` có giá trị trong Worker (cấu hình hiện tại: `nodejs_compat`, compat date 2026-12-09).
-  4. Trả về cho admin trạng thái rõ ràng (đã dịch bằng Gemini / dùng từ điển / lỗi quota / chưa cấu hình) thay vì im lặng.
-  5. Giữ Free tier: không bật billing; xử lý giới hạn tốc độ/quota (thử lại có giới hạn hoặc báo lỗi); xác nhận điều khoản hiện hành của Google về dữ liệu gửi qua Free tier trước khi gửi nội dung sản phẩm.
-  6. Không đưa key vào code/log/tài liệu.
-- **Dependencies:** quyền truy cập Cloudflare Dashboard/Wrangler của người dùng để đặt/kiểm tra secret; quyết định ở bước 1; model Gemini còn khả dụng ở Free tier **[CẦN XÁC MINH]**.
-- **Tiêu chí hoàn thành:**
-  - Trong Admin, nhập một sản phẩm có nội dung chữ Hán → tên/mô tả/bảo quản/tên phân loại được dịch **bằng Gemini** (phân biệt được với từ điển cục bộ), thành công trên **production**, được người dùng xác nhận.
-  - Khi key sai/thiếu/quota hết → admin thấy thông báo tiếng Việt rõ ràng; nhập sản phẩm vẫn dùng được (fallback).
-  - `npm run lint` và `npm run build` thành công; không có secret trong Git diff.
-  - [HANDOFF.md](HANDOFF.md), [FEATURES.md](FEATURES.md) (B7), [DEPLOYMENT.md](DEPLOYMENT.md) và [CHANGELOG.md](CHANGELOG.md) được cập nhật.
-- **Không thuộc nhiệm vụ lập tài liệu hiện tại** (nhiệm vụ này cấm triển khai Gemini).
+- **Trạng thái:** `Chờ người dùng` — **đã triển khai code + kiểm thử offline (2026-12-09, nhánh `feature/gemini-translation`); CHƯA được kiểm chứng trên production với khóa thật và giao diện thật.** Không đánh `Hoàn thành` cho tới khi người dùng xác nhận.
+- **Đã làm:** backend gọi Gemini REST với secret `EMLEE_TRANS` (fallback `GEMINI_API_KEY`); một request gom mọi trường + SKU, JSON có cấu trúc; kiểm tra số liệu/chữ Hán; cache (trình duyệt + Worker); giới hạn kích thước/tần suất; xử lý lỗi khóa/quota/timeout/JSON; UI dịch lại từng mục/toàn bộ, không ghi đè mục chỉnh tay. Chi tiết: [FEATURES.md](FEATURES.md) B7, [HANDOFF.md](HANDOFF.md).
+- **Còn lại để đóng nhiệm vụ:**
+  1. Merge/deploy nhánh (cần người dùng duyệt) rồi thử trên production theo [DEPLOYMENT.md](DEPLOYMENT.md) mục 7b.
+  2. Xác nhận model `gemini-2.5-flash-lite` (hoặc `gemini-2.5-flash`) còn Free tier khi chạy thật; nếu không, đặt `GEMINI_PRODUCT_TRANSLATION_MODEL`.
+  3. Xác nhận `process.env.EMLEE_TRANS` có giá trị trong Worker (nếu không: thông báo "Chưa cấu hình khóa Gemini" sẽ hiện).
+  4. Đọc điều khoản dữ liệu hiện hành của Free tier (nội dung gửi đi chỉ là văn bản sản phẩm).
+- **Tiêu chí hoàn thành:** dịch thành công bằng Gemini trên production được người dùng xác nhận; lỗi key/quota hiển thị rõ; dịch lại không ghi đè mục chỉnh tay; không có secret trong Git.
 
 ---
 
@@ -69,8 +55,8 @@
 ### P2-1. Test tự động cho logic cốt lõi
 - Chưa có test. Ưu tiên: `estimateSellingPrice`, validate đơn (`submitOnlineOrder`), validate sản phẩm (`validateManualUpdate`), parse HTML nhập sản phẩm. **Hoàn thành khi** có `npm test` chạy được và pass. Dependencies: chọn framework (ví dụ Vitest — chưa có trong repo; thêm dependency cần duyệt).
 
-### P2-2. Thông báo lỗi dịch/nhập sản phẩm minh bạch cho admin
-- Liên quan P0-1 (bước 4); riêng phần "Drive không công khai" đã có thông báo, kiểm tra thêm các lỗi còn lại.
+### P2-2. Thông báo lỗi nhập sản phẩm minh bạch cho admin
+- Lỗi dịch đã có thông báo rõ (P0-1). Còn kiểm tra các lỗi đọc HTML/Drive khác.
 
 ### P2-3. Giảm lặp logic giữa `worker.ts` và `server.ts`
 - Hai nơi triển khai cùng route (đăng nhập admin, `/api/admin/catalog`, `/api/catalog`). Rủi ro sai khác (ví dụ đã khác nhau: cách xác thực, xử lý lỗi). Trích handler dùng chung. **Hoàn thành khi** hành vi hai bên khớp và có test so sánh. Dependencies: P2-1.
@@ -82,7 +68,7 @@
 - Hiện không nén; giới hạn 1 MB buộc admin tự giảm dung lượng. Cân nhắc resize ở client (canvas) trước khi gửi. Không đổi định dạng lưu trữ hiện có.
 
 ### P2-6. Dọn di sản
-- `package.json` tên `react-example`; `metadata.json` (AI Studio); `public/assets/aistudio/`; `.env.example` còn comment lỗi thời; `scripts/import-firestore-catalog.mjs`; màu `<body>`/`theme-color` trong `index.html` khác `index.css`. Không xóa khi chưa xác nhận không còn dùng.
+- `package.json` tên `react-example`; `metadata.json` (AI Studio); `public/assets/aistudio/`; `@google/genai` không còn được dùng; `.env.example` còn comment lỗi thời; `scripts/import-firestore-catalog.mjs`; màu `<body>`/`theme-color` trong `index.html` khác `index.css`. Không xóa khi chưa xác nhận không còn dùng.
 
 ### P2-7. Chống spam đặt đơn & thông báo đơn mới
 - `/api/orders` công khai, chỉ kiểm Origin (header này không ngăn client không phải trình duyệt). Cân nhắc Cloudflare rate limiting/Turnstile; thông báo cho chủ shop (email/Zalo/Telegram). Có thể liên quan dịch vụ có phí → cần duyệt.
@@ -103,4 +89,5 @@
 ## Việc đã hoàn thành (nhiệm vụ lập tài liệu)
 
 - [x] Tạo branch `docs/project-knowledge` (từ `origin/emlee-local-deploy`).
+- [x] Code dịch Gemini (nhánh `feature/gemini-translation`) — chờ kiểm chứng production, xem P0-1.
 - [x] Tạo `AGENTS.md`, `CLAUDE.md`, `docs/*`. Chưa merge, chưa deploy.

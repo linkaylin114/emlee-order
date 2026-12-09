@@ -5,7 +5,11 @@
 
 ## Chưa phát hành
 
-- *(trống — cập nhật khi hoàn thành nhiệm vụ)*
+- Nhánh `feature/gemini-translation` (2026-12-09), **chưa merge/deploy**:
+  - **Tính năng mới:** dịch sản phẩm bằng Gemini ở backend (một request gom trường + SKU, JSON có cấu trúc), nút Dịch lại từng mục/toàn bộ, cache, cảnh báo mục cần kiểm tra, không ghi đè mục chỉnh tay.
+  - **Bảo mật/ổn định:** đọc secret `EMLEE_TRANS`; giới hạn kích thước & tần suất; xử lý lỗi key/quota/timeout/JSON; chỉ gửi văn bản sản phẩm.
+  - **Thay đổi kỹ thuật:** bỏ `@google/genai` khỏi đường gọi (dùng REST `fetch`); thêm `npm run test:translation` (21 kiểm tra offline).
+  - **Sửa lỗi:** lỗi Gemini không còn bị nuốt im lặng (tên secret `EMLEE_TRANS` trước đây không được code đọc).
 - Nhánh `docs/project-knowledge` (2026-12-09): thêm bộ tài liệu dự án (`AGENTS.md`, `CLAUDE.md`, `docs/*`). Không đổi code ứng dụng. Chưa merge, chưa deploy.
 
 ## Nhánh `emlee-local-deploy` (code production)

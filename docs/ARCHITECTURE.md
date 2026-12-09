@@ -13,10 +13,10 @@
 | Backend dev/Node | Express 4 `server.ts` (dev: Vite middleware; production-node: phục vụ `dist/`) | `server.ts` |
 | Database/Storage | Supabase (PostgREST + Storage) gọi bằng `fetch`, **không** dùng SDK | `server/supabaseCatalogStorage.ts` |
 | Auth admin | Firebase Authentication (Google sign-in) ở client; server xác minh token | `AdminAccess.tsx`, `worker.ts`, `server/adminAuth.ts` |
-| AI dịch | `@google/genai` (Gemini), model mặc định `gemini-2.5-flash-lite` | `server/productTranslation.ts` |
+| AI dịch | Gemini REST (`generativelanguage.googleapis.com`, bằng `fetch`, không dùng SDK), model mặc định `gemini-2.5-flash-lite` | `server/productTranslation.ts` |
 | Ngôn ngữ | TypeScript (`tsc --noEmit` làm lint), `tsx` chạy dev | `package.json` |
 
-Dependencies không còn thấy dùng trong nhánh này (di sản): `firebase-admin` chỉ dùng ở `server/adminAuth.ts` (Express); `firebase` (client) dùng cho đăng nhập admin. Không có gói test. Phiên bản cụ thể: xem `package.json` (không có lockfile ở nhánh này).
+Dependencies không còn thấy dùng (di sản): `@google/genai` (từ khi dịch gọi REST trực tiếp; để nguyên, xem TODO P2-6); `firebase-admin` chỉ dùng ở `server/adminAuth.ts` (Express); `firebase` (client) dùng cho đăng nhập admin. Không có gói test. Phiên bản cụ thể: xem `package.json` (không có lockfile ở nhánh này).
 
 ## 2. Cấu trúc thư mục
 
@@ -137,6 +137,8 @@ RLS bật; thu hồi quyền `public/anon/authenticated`; chỉ `service_role` c
 | `PATCH /api/admin/orders` | Bearer + Origin | Cập nhật `order_status`, `payment_status`, `shipping_fee_vnd`, `admin_note` |
 | `POST /api/admin/catalog` | Bearer + Origin, body ≤ 15 MB, không query string | Thao tác catalog theo `action` (bên dưới) |
 
+`translate_product_details` nhận `{fields, variantNames[], only?: string[], force?: boolean}` và trả `{translations, uncertain[], cached[], model?, error?:{code,message,retryAfterSeconds?}}` (luôn HTTP 200 khi đã qua xác thực; lỗi dịch nằm ở `error`; `code` ∈ `not_configured, invalid_key, quota, rate_limited, timeout, bad_response, unavailable`).
+
 `action` của `POST /api/admin/catalog`: `list`, `save` (ghi đè sản phẩm nguồn), `create`, `save_manual` (sản phẩm tạo tay), `save_category`, `save_price_settings`, `list_drive_images`, `read_drive_product_html`, `translate_product_details`.
 
 Express (`server.ts`) có thêm: `/api/catalog/schema`, `/api/catalog/media/:productId/:index`, các trang/callback OAuth Google Sheets & Drive (`OAUTH_SETUP_PATH`, `DRIVE_OAUTH_SETUP_PATH`…). Không có trong Worker.
@@ -172,7 +174,7 @@ Ghi chú: Worker tin claims đã decode sau khi Identity Toolkit chấp nhận t
 | Cloudflare Workers | Hosting | `wrangler.jsonc` |
 | Supabase | Đơn hàng, snapshot catalog, ảnh | `SUPABASE_URL`, `SUPABASE_SECRET_KEY` |
 | Firebase Auth + Identity Toolkit | Đăng nhập admin | `FIREBASE_*`, `ADMIN_GOOGLE_EMAILS` |
-| Google Gemini | Dịch Trung→Việt | `GEMINI_API_KEY` (xem lưu ý trong [TODO.md](TODO.md) P0-1) |
+| Google Gemini (Free tier) | Dịch Trung→Việt; chỉ backend gọi; chỉ gửi văn bản sản phẩm | Secret `EMLEE_TRANS` (fallback `GEMINI_API_KEY`) |
 | Google Drive (thư mục công khai) | Nhập ảnh/HTML | Không cần khóa; chỉ nhận URL `https://drive.google.com/drive/folders/<id>` |
 | Google Sheets/Drive OAuth | Nguồn catalog "live" | Chỉ `server.ts`; `GOOGLE_OAUTH_*`, `CATALOG_OAUTH_SETUP_TOKEN` |
 | Google Fonts | Be Vietnam Pro, Pacifico | `index.html` |
