@@ -331,7 +331,9 @@ export function ProductDetailModal({
 
               {/* Product Story & Specs */}
               <div className="mt-6 pt-5 border-t border-[#902E25]/15 space-y-3 text-sm text-[#493A35] leading-relaxed">
-                <p>{product.description}</p>
+                {(product.description?.trim() || product.short_description?.trim()) && (
+                  <p>{product.description?.trim() || product.short_description}</p>
+                )}
                 {product.shelf_life && (
                   <dl className="pt-2 text-xs">
                     <div className="bg-[#ECF1F8] border border-[#7DA9DC]/50 p-2.5 rounded-[4px]">
