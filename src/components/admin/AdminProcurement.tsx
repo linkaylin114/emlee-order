@@ -1,29 +1,20 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import type { User } from 'firebase/auth';
+import { summarize, type ProcurementBatch } from '../../utils/procurement';
 import type { OrderRecord } from '../../types/order';
 import { formatDateTimeVi } from '../../utils/format';
 
-type ProductLine = { name: string; variant: string; sku: string; quantity: number };
-type Batch = { closedAt: string; orderIds: string[]; lines: ProductLine[] };
+type LegacyBatch = { closedAt: string; orderIds: string[]; lines: ProcurementBatch['lines'] };
 const storageKey = 'emlee-admin-procurement-batches-v1';
 const button = 'rounded-md border border-[#ddc9b7] px-3 py-2 text-sm font-semibold hover:bg-[#f7f1ea] disabled:opacity-50';
 
-function summarize(orders: OrderRecord[]): ProductLine[] {
-  const lines = new Map<string, ProductLine>();
-  for (const order of orders) {
-    for (const item of order.items) {
-      const key = JSON.stringify([item.product_id || item.product_name, item.variant_id || item.variant_name]);
-      const line = lines.get(key);
-      if (line) line.quantity += item.quantity;
-      else lines.set(key, {
-        name: item.product_name, variant: item.variant_name, sku: item.variant_id, quantity: item.quantity,
-      });
-    }
+function readLocalHistory(): ProcurementBatch[] {
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey) ?? '[]') as LegacyBatch[];
+    return saved.map((entry) => ({ id: entry.closedAt, closed_at: entry.closedAt, order_ids: entry.orderIds, lines: entry.lines }));
+  } catch {
+    return [];
   }
-  return [...lines.values()].sort((a, b) => b.quantity - a.quantity || a.name.localeCompare(b.name, 'vi'));
-}
-
-function readBatches(): Batch[] {
-  try { return JSON.parse(localStorage.getItem(storageKey) ?? '[]'); } catch { return []; }
 }
 
 function csvCell(value: string | number): string {
@@ -32,15 +23,41 @@ function csvCell(value: string | number): string {
   return '"' + safe.replaceAll('"', '""') + '"';
 }
 
-export function AdminProcurement({ orders, unavailable }: { orders: OrderRecord[]; unavailable: boolean }) {
-  const [batches, setBatches] = useState(readBatches);
+export function AdminProcurement({ admin, orders, unavailable }: { admin: User; orders: OrderRecord[]; unavailable: boolean }) {
+  const [batches, setBatches] = useState<ProcurementBatch[]>([]);
+  const [localHistory] = useState(readLocalHistory);
+  const [historyStatus, setHistoryStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [saving, setSaving] = useState(false);
+  const loadHistory = useCallback(async (signal?: AbortSignal) => {
+    try {
+      const response = await fetch('/api/admin/procurement', {
+        signal, headers: { Authorization: `Bearer ${await admin.getIdToken()}` },
+      });
+      const data = await response.json() as { batches?: ProcurementBatch[] };
+      if (!response.ok || !data.batches) throw new Error('Không tải được lịch sử.');
+      if (!signal?.aborted) {
+        setBatches(data.batches);
+        setHistoryStatus('ready');
+      }
+    } catch {
+      if (!signal?.aborted) setHistoryStatus('error');
+    }
+  }, [admin]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void loadHistory(controller.signal);
+    return () => controller.abort();
+  }, [loadHistory]);
   const [selection, setSelection] = useState('');
   const [notice, setNotice] = useState('');
-  const closedOrders = new Set(batches.flatMap((batch) => batch.orderIds));
+  const syncedOrders = new Set(batches.flatMap((entry) => entry.order_ids));
+  const history = [...batches, ...localHistory.filter((entry) => !entry.order_ids.every((id) => syncedOrders.has(id)))];
+  const closedOrders = new Set(history.flatMap((batch) => batch.order_ids));
   const confirmed = orders.filter((order) => order.order_status === 'confirmed' && !closedOrders.has(order.order_id));
-  const batch = batches.find((entry) => entry.closedAt === selection);
+  const batch = history.find((entry) => entry.id === selection);
   const lines = batch?.lines ?? summarize(confirmed);
-  const orderCount = batch?.orderIds.length ?? confirmed.length;
+  const orderCount = batch?.order_ids.length ?? confirmed.length;
   const total = lines.reduce((sum, line) => sum + line.quantity, 0);
   const max = lines[0]?.quantity || 1;
 
@@ -67,23 +84,28 @@ export function AdminProcurement({ orders, unavailable }: { orders: OrderRecord[
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  function closeBatch() {
-    if (!window.confirm(`Chốt đợt nhập cho ${orderCount} đơn đã xác nhận?`)) return;
-    const saved = readBatches();
-    const savedOrders = new Set(saved.flatMap((entry) => entry.orderIds));
-    if (confirmed.some((order) => savedOrders.has(order.order_id))) {
-      setBatches(saved);
-      setNotice('Danh sách đã thay đổi ở tab khác. Bạn kiểm tra lại trước khi chốt nhé.');
-      return;
-    }
-    const next = { closedAt: new Date().toISOString(), orderIds: confirmed.map((order) => order.order_id), lines };
+  async function closeBatch(legacy?: ProcurementBatch) {
+    if (saving || !window.confirm(legacy ? 'Đồng bộ đợt đã chốt này lên lịch sử chung?' : `Chốt đợt nhập cho ${orderCount} đơn đã xác nhận?`)) return;
+    setSaving(true);
     try {
-      localStorage.setItem(storageKey, JSON.stringify([next, ...saved]));
-      setBatches([next, ...saved]);
-      setSelection(next.closedAt);
-      setNotice('Đã chốt đợt nhập hàng.');
-    } catch {
-      setNotice('Trình duyệt không lưu được đợt nhập hàng.');
+      const response = await fetch('/api/admin/procurement', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await admin.getIdToken()}` },
+        body: JSON.stringify(legacy
+          ? { orderIds: legacy.order_ids, closedAt: legacy.closed_at, lines: legacy.lines }
+          : { orderIds: confirmed.map((order) => order.order_id) }),
+      });
+      const data = await response.json() as { batch?: ProcurementBatch; error?: string };
+      if (!response.ok || !data.batch) throw new Error(data.error ?? 'Chưa chốt được đợt nhập hàng.');
+      const saved = data.batch;
+      setBatches((current) => [saved, ...current.filter((entry) => entry.id !== saved.id)]);
+      setSelection(saved.id);
+      setNotice(legacy ? 'Đã đồng bộ đợt gom cũ.' : 'Đã chốt đợt nhập hàng và lưu lên Supabase.');
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'Chưa chốt được đợt nhập hàng.');
+      await loadHistory();
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -97,8 +119,8 @@ export function AdminProcurement({ orders, unavailable }: { orders: OrderRecord[
         <select aria-label="Đợt nhập hàng" className={button} value={selection}
           onChange={(event) => { setSelection(event.target.value); setNotice(''); }}>
           <option value="">Đợt đang gom</option>
-          {batches.map((entry) => (
-            <option key={entry.closedAt} value={entry.closedAt}>Đã chốt · {formatDateTimeVi(entry.closedAt)}</option>
+          {history.map((entry) => (
+            <option key={entry.id} value={entry.id}>{entry.id === entry.closed_at ? 'Đã chốt trên máy này' : 'Đã chốt'} · {formatDateTimeVi(entry.closed_at)}</option>
           ))}
         </select>
       </div>
@@ -128,10 +150,17 @@ export function AdminProcurement({ orders, unavailable }: { orders: OrderRecord[
       <div className="mt-5 flex flex-wrap gap-2 border-t border-[#e5d7c9] pt-4">
         <button type="button" className={button} disabled={!lines.length} onClick={() => void copyList()}>Copy danh sách</button>
         <button type="button" className={button} disabled={!lines.length} onClick={downloadList}>Tải CSV cho Excel</button>
+        {batch && batch.id === batch.closed_at && <button type="button" className={button}
+          disabled={saving || historyStatus !== 'ready'} onClick={() => void closeBatch(batch)}>Đồng bộ đợt cũ</button>}
         {!batch && <button type="button" className="rounded-md bg-[#902e25] px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"
-          disabled={!lines.length || unavailable} onClick={closeBatch}>Chốt đợt nhập hàng</button>}
+          disabled={!lines.length || unavailable || saving || historyStatus !== 'ready'} onClick={() => void closeBatch()}>Chốt đợt nhập hàng</button>}
       </div>
-      <p className="mt-3 text-xs text-[#75594b]">Lịch sử đợt đã chốt được lưu trên trình duyệt này.</p>
+      {historyStatus === 'loading' && <p className="mt-3 text-sm" role="status">Đang tải lịch sử gom hàng…</p>}
+      {historyStatus === 'error' && (
+        <p className="mt-3 text-sm" role="alert">Không tải được lịch sử gom hàng.{' '}
+          <button type="button" className="underline" onClick={() => void loadHistory()}>Thử lại</button>
+        </p>
+      )}
       {notice && <p className="mt-2 text-sm font-semibold" role="status">{notice}</p>}
     </section>
   );

@@ -5,9 +5,11 @@
 
 ## 2026-12-10 — Admin
 
+- Lịch sử Gom hàng lưu qua Supabase. Admin có thể đồng bộ từng đợt cũ từ trình duyệt đã chốt.
 - Phân trang 20 sản phẩm, thêm thùng rác đơn hàng 30 ngày và mục Gom hàng theo phân loại từ các đơn đã xác nhận.
 
 ## Chưa phát hành
+
 
 
 - Nhánh `fix/gemini-model-3-5` (2026-12-10): đổi model dịch mặc định sang `gemini-3.5-flash-lite` vì `gemini-2.5-flash` trả 404 "no longer available to new users" khi chạy production.

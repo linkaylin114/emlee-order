@@ -1,4 +1,4 @@
-import { manageOnlineOrders, submitOnlineOrder } from './server/onlineOrders';
+import { manageOnlineOrders, manageProcurement, submitOnlineOrder } from './server/onlineOrders';
 import { initializeSupabaseCatalog, saveCatalogChange } from './server/supabaseCatalogStorage';
 import { getSellingPriceSettings, saveSellingPriceSettings } from './server/sellingPriceSettings';
 import { translateCatalogFields } from './server/productTranslation';
@@ -1376,6 +1376,9 @@ async function startServer() {
   })));
   app.get('/api/admin/orders', requireGoogleAdmin, handleOrderRequest(manageOnlineOrders));
   app.patch('/api/admin/orders', requireGoogleAdmin, handleOrderRequest(manageOnlineOrders));
+
+  app.get('/api/admin/procurement', requireGoogleAdmin, handleOrderRequest(manageProcurement));
+  app.post('/api/admin/procurement', requireGoogleAdmin, handleOrderRequest(manageProcurement));
 
   app.get('/api/admin/auth-config', (_req, res) => {
     setJsonNoStoreHeaders(res);

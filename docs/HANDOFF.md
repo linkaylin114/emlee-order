@@ -17,6 +17,11 @@
 
 ## Nhật ký bàn giao
 
+### Gom hàng dùng chung giữa các thiết bị
+
+- Đã chạy migration Supabase và deploy Worker version `3650efa0-adbe-490c-bc6c-cba59cf713e8`.
+- Đã kiểm tra lint, build và luồng API chốt, tải lại, chống trùng với Supabase mô phỏng. Production đọc bảng thành công, RPC từ chối đợt rỗng, admin API yêu cầu đăng nhập và Worker phục vụ đúng bản build. Chưa chốt đợt với đơn thật hoặc thử trên hai máy.
+
 ### 2026-12-10 — Deploy admin
 
 - Đã chạy migration thùng rác trên Supabase và xác minh API nhận cột `trashed_at`. Đã lên lịch dọn đơn sau 30 ngày.

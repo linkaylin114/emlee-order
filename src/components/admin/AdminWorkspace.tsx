@@ -102,7 +102,7 @@ export function AdminWorkspace({ admin, pathname, navigate }: AdminWorkspaceProp
             <button type="button" onClick={() => void reload()} className="ml-auto underline">Tải lại đơn hàng</button>
           </div>
           {section === 'procurement' ? (
-            <AdminProcurement orders={orders} unavailable={loading || Boolean(error)} />
+            <AdminProcurement admin={admin} orders={orders} unavailable={loading || Boolean(error)} />
           ) : section === 'trash' ? (
             <section className="m-4 rounded-xl border border-[#e5d7c9] bg-white p-4">
               <h1 className="text-xl font-bold">Thùng rác đơn hàng</h1>

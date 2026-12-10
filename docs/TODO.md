@@ -9,6 +9,8 @@
 
 - `Hoàn thành` — mục Gom hàng đã được duyệt ở bản local và deploy lên Cloudflare ngày 2026-12-10.
 
+- `Hoàn thành` — đã chạy migration và deploy lịch sử Gom hàng trên Supabase. Xem kiểm tra production trong HANDOFF.
+
 ## P0 — Critical
 
 ### P0-1. Tích hợp Google Gemini API (Free tier) cho dịch tự động sản phẩm trong Admin

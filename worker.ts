@@ -1,4 +1,4 @@
-import { manageOnlineOrders, submitOnlineOrder } from './server/onlineOrders';
+import { manageOnlineOrders, manageProcurement, submitOnlineOrder } from './server/onlineOrders';
 import { Buffer } from 'node:buffer';
 import { categorizeStoreCatalog } from './src/data/storeCategories';
 import { DEMO_COLLECTIONS, getDemoCatalogPayload } from './src/data/demoCatalog';
@@ -176,6 +176,13 @@ export default {
         }
         const admin = await authenticate(request);
         return admin instanceof Response ? admin : await manageOnlineOrders(request);
+      }
+      if (pathname === '/api/admin/procurement' && (request.method === 'GET' || request.method === 'POST')) {
+        if (request.method === 'POST' && request.headers.get('Origin') !== new URL(request.url).origin) {
+          return json({ error: 'Hãy mở trang quản trị trực tiếp từ website.' }, 403);
+        }
+        const admin = await authenticate(request);
+        return admin instanceof Response ? admin : await manageProcurement(request);
       }
       if (request.method === 'POST' && pathname === '/api/admin/catalog') return await adminCatalog(request);
       if (request.method !== 'GET' && request.method !== 'HEAD') return json({ error: 'Phương thức không được hỗ trợ.' }, 405);
