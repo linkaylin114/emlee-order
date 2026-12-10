@@ -3,7 +3,12 @@
 > Tổng hợp **chỉ từ Git history có thể xác minh** (`git log`). Mọi commit dưới đây nằm trên nhánh `emlee-local-deploy`; hai commit đầu và `2876670` ở `main`. Ngày theo ngày commit (author date). Không có tag/release. Nhóm "loại thay đổi" là phân loại của người viết tài liệu dựa trên thông điệp commit và file bị đổi — không phải của tác giả.
 > Mục mới thêm **lên đầu** mục "Chưa phát hành".
 
+## 2026-12-10 — Admin
+
+- Phân trang 20 sản phẩm, thêm thùng rác đơn hàng 30 ngày và mục Gom hàng theo phân loại từ các đơn đã xác nhận.
+
 ## Chưa phát hành
+
 
 - Nhánh `fix/gemini-model-3-5` (2026-12-10): đổi model dịch mặc định sang `gemini-3.5-flash-lite` vì `gemini-2.5-flash` trả 404 "no longer available to new users" khi chạy production.
 - Nhánh `feature/gemini-translation` (2026-12-09), **chưa merge/deploy**:

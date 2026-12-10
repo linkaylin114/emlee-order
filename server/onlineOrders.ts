@@ -5,7 +5,8 @@ import { supabaseRequest } from './supabaseCatalogStorage';
 const endpoint = '/rest/v1/emlee_orders';
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const code = /^EML-\d{6}-[A-F0-9]{12}$/;
-type Row = { record: OrderRecord; revision: number };
+type Row = { record: OrderRecord; revision: number; trashed_at?: string | null };
+const retentionMs = 30 * 24 * 60 * 60 * 1000;
 
 function json(body: unknown, status = 200) {
   return Response.json(body, { status, headers: { 'Cache-Control': 'no-store, private' } });
@@ -110,17 +111,44 @@ export async function submitOnlineOrder(request: Request, loadCatalog: () => Pro
 export async function manageOnlineOrders(request: Request) {
   if (request.method === 'GET') {
     const orders: OrderRecord[] = [];
+    const trash: { order: OrderRecord; expiresAt: string }[] = [];
     for (let offset = 0; ; offset += 500) {
-      const rows = await select(`?select=record&order=created_at.desc,order_code.desc&limit=500&offset=${offset}`);
-      orders.push(...rows.map(({ record }) => record));
-      if (rows.length < 500) return json({ orders });
+      const rows = await select(`?select=record,trashed_at&order=created_at.desc,order_code.desc&limit=500&offset=${offset}`);
+      for (const { record, trashed_at } of rows) {
+        if (!trashed_at) orders.push(record);
+        else {
+          const expiresAt = new Date(Date.parse(trashed_at) + retentionMs);
+          if (expiresAt.getTime() > Date.now()) trash.push({ order: record, expiresAt: expiresAt.toISOString() });
+        }
+      }
+      if (rows.length < 500) return json({ orders, trash });
     }
   }
 
   const body = await readBody(request);
-  if (!body || typeof body.orderId !== 'string' || !code.test(body.orderId) ||
-      !body.patch || typeof body.patch !== 'object' || Array.isArray(body.patch)) {
-    return json({ error: 'Đơn hoặc nội dung cập nhật không hợp lệ.' }, 400);
+  if (!body || typeof body.orderId !== 'string' || !code.test(body.orderId)) {
+    return json({ error: 'Mã đơn không hợp lệ.' }, 400);
+  }
+  if (body.action === 'trash' || body.action === 'restore') {
+    const restoring = body.action === 'restore';
+    const query = `?order_code=eq.${body.orderId}`;
+    const [saved] = await select(query + '&select=revision,trashed_at');
+    if (!saved) return json({ error: 'Không tìm thấy đơn hàng.' }, 404);
+    if (restoring && saved.trashed_at && Date.parse(saved.trashed_at) + retentionMs <= Date.now()) {
+      return json({ error: 'Đơn đã hết thời hạn khôi phục.' }, 409);
+    }
+    if (Boolean(saved.trashed_at) !== restoring) return json({ ok: true });
+    const response = await supabaseRequest(endpoint + query + `&revision=eq.${saved.revision}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Prefer: 'return=representation' },
+      body: JSON.stringify({ trashed_at: restoring ? null : new Date().toISOString(), revision: saved.revision + 1 }),
+    });
+    if (!response.ok) throw new Error(`Could not move order (${response.status}).`);
+    const rows = await response.json() as Row[];
+    return rows.length ? json({ ok: true }) : json({ error: 'Đơn vừa thay đổi. Vui lòng thử lại.' }, 409);
+  }
+  if (!body.patch || typeof body.patch !== 'object' || Array.isArray(body.patch)) {
+    return json({ error: 'Nội dung cập nhật không hợp lệ.' }, 400);
   }
   const patch = body.patch as Partial<OrderRecord>;
   if ((patch.order_status !== undefined && !ORDER_STATUS_LIST.includes(patch.order_status)) ||
@@ -131,7 +159,7 @@ export async function manageOnlineOrders(request: Request) {
     return json({ error: 'Thông tin cập nhật không hợp lệ.' }, 400);
   }
   const query = `?order_code=eq.${body.orderId}`;
-  const [saved] = await select(query + '&select=record,revision');
+  const [saved] = await select(query + '&trashed_at=is.null&select=record,revision');
   if (!saved) return json({ error: 'Không tìm thấy đơn hàng.' }, 404);
 
   const shipping = patch.shipping_fee_vnd ?? saved.record.shipping_fee_vnd;

@@ -7,6 +7,8 @@
 
 ---
 
+- `Hoàn thành` — mục Gom hàng đã được duyệt ở bản local và deploy lên Cloudflare ngày 2026-12-10.
+
 ## P0 — Critical
 
 ### P0-1. Tích hợp Google Gemini API (Free tier) cho dịch tự động sản phẩm trong Admin

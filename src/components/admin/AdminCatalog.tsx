@@ -21,6 +21,7 @@ interface CatalogResponse {
   collections: CollectionRow[];
 }
 
+const pageButtonClass = 'rounded-lg border border-[#ddcbbd] bg-white px-3 py-2 font-semibold disabled:opacity-40';
 const inputClass = 'w-full rounded-lg border border-[#ddcbbd] bg-white px-3 py-2 text-sm';
 
 function CatalogDialog({ title, busy, onClose, children, wide }: {
@@ -292,6 +293,8 @@ export function AdminCatalog({ admin, tab, onShowProducts }: {
     return (await persistCategory(name, '')).at(-1)!.category_id;
   }
 
+  const [requestedPage, setRequestedPage] = useState(0);
+  const pageSize = 20;
   const normalizedQuery = normalizeVietnamese(query.trim());
   const results = (catalog?.products ?? []).filter((item) => {
     const { product, update } = item;
@@ -302,6 +305,10 @@ export function AdminCatalog({ admin, tab, onShowProducts }: {
       && (!statusFilter || Boolean(update.hidden) === (statusFilter === 'hidden'))
       && (!onlyIncomplete || !categoryOf(item, categories) || !(update.images ?? product.images).length);
   });
+
+  const pageCount = Math.max(1, Math.ceil(results.length / pageSize));
+  const page = Math.min(requestedPage, pageCount - 1);
+  const pageResults = results.slice(page * pageSize, (page + 1) * pageSize);
 
   function closeEditor() {
     setCreating(false);
@@ -371,20 +378,20 @@ export function AdminCatalog({ admin, tab, onShowProducts }: {
               <label className="relative">
                 <Search size={17} className="pointer-events-none absolute left-3 top-2.5 text-[#826455]" />
                 <input className={`${inputClass} pl-9`} aria-label="Tìm sản phẩm" placeholder="Tìm tên, mã sản phẩm hoặc SKU"
-                  value={query} onChange={(event) => setQuery(event.target.value)} />
+                  value={query} onChange={(event) => { setQuery(event.target.value); setRequestedPage(0); }} />
               </label>
-              <select className={inputClass} aria-label="Lọc danh mục" value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)}>
+              <select className={inputClass} aria-label="Lọc danh mục" value={categoryFilter} onChange={(event) => { setCategoryFilter(event.target.value); setRequestedPage(0); }}>
                 <option value="">Tất cả danh mục</option>
                 {categories.map((c) => <option key={c.category_id} value={c.category_id}>{c.name}</option>)}
                 <option value="none">Chưa phân loại</option>
               </select>
-              <select className={inputClass} aria-label="Lọc trạng thái" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
+              <select className={inputClass} aria-label="Lọc trạng thái" value={statusFilter} onChange={(event) => { setStatusFilter(event.target.value); setRequestedPage(0); }}>
                 <option value="">Tất cả trạng thái</option>
                 <option value="visible">Đang hiển thị</option>
                 <option value="hidden">Đã ẩn</option>
               </select>
               <label className="flex items-center gap-2 whitespace-nowrap px-1 text-sm font-medium">
-                <input type="checkbox" checked={onlyIncomplete} onChange={(event) => setOnlyIncomplete(event.target.checked)} /> Thiếu ảnh hoặc danh mục
+                <input type="checkbox" checked={onlyIncomplete} onChange={(event) => { setOnlyIncomplete(event.target.checked); setRequestedPage(0); }} /> Thiếu ảnh hoặc danh mục
               </label>
             </div>
             <div className="overflow-x-auto rounded-xl border border-[#e5d7c9] bg-white">
@@ -395,7 +402,7 @@ export function AdminCatalog({ admin, tab, onShowProducts }: {
                   ))}</tr>
                 </thead>
                 <tbody className="divide-y divide-[#efe5dc]">
-                  {results.map((item) => {
+                  {pageResults.map((item) => {
                     const { product, update } = item;
                     const name = update.name ?? product.name;
                     const variants = update.variants ?? product.variants;
@@ -445,6 +452,13 @@ export function AdminCatalog({ admin, tab, onShowProducts }: {
                 </tbody>
               </table>
             </div>
+            {pageCount > 1 && (
+              <nav aria-label="Phân trang sản phẩm quản trị" className="mt-4 flex flex-wrap items-center justify-center gap-3 text-sm">
+                <button type="button" className={pageButtonClass} onClick={() => setRequestedPage(page - 1)} disabled={page === 0}>Trang trước</button>
+                <span role="status">Trang {page + 1} / {pageCount}</span>
+                <button type="button" className={pageButtonClass} onClick={() => setRequestedPage(page + 1)} disabled={page === pageCount - 1}>Trang sau</button>
+              </nav>
+            )}
           </>
         )}
         {editingCategory && (

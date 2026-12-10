@@ -25,6 +25,7 @@ export async function submitOrder(items: CartItem[], customer: CustomerCheckoutI
 
 export function useOrders(admin: User) {
   const [orders, setOrders] = useState<OrderRecord[]>([]);
+  const [trash, setTrash] = useState<{ order: OrderRecord; expiresAt: string }[]>([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const latest = useRef(0);
@@ -33,10 +34,11 @@ export function useOrders(admin: User) {
     const sequence = ++latest.current;
     try {
       const response = await fetch('/api/admin/orders', { headers: { Authorization: `Bearer ${await admin.getIdToken()}` } });
-      const data = await response.json() as { orders?: OrderRecord[]; error?: string };
+      const data = await response.json() as { orders?: OrderRecord[]; trash?: typeof trash; error?: string };
       if (!response.ok || !data.orders) throw new Error(data.error ?? 'Không tải được danh sách đơn.');
       if (latest.current === sequence) {
         setOrders(data.orders);
+        setTrash(data.trash ?? []);
         setError('');
       }
     } catch (error) {
@@ -72,5 +74,22 @@ export function useOrders(admin: User) {
     }
   }, [admin, reload]);
 
-  return { orders, error, loading, reload, updateOrder };
+  async function moveOrder(orderId: string, action: 'trash' | 'restore') {
+    try {
+      const response = await fetch('/api/admin/orders', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await admin.getIdToken()}` },
+        body: JSON.stringify({ orderId, action }),
+      });
+      const data = await response.json() as { ok?: boolean; error?: string };
+      if (!response.ok || !data.ok) throw new Error(data.error ?? 'Không chuyển được đơn hàng.');
+      await reload();
+      return true;
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Không chuyển được đơn hàng.');
+      return false;
+    }
+  }
+
+  return { orders, trash, error, loading, reload, updateOrder, moveOrder };
 }

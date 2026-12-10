@@ -13,9 +13,19 @@
 | Nhánh chứa code production | `emlee-local-deploy` (**không phải** `main`) |
 | Production | https://emlee-order.linkaylin411.workers.dev/ — `/api/health` ok, `/api/catalog` 21 sản phẩm (kiểm tra 2026-12-09) |
 | Nhiệm vụ kế tiếp chính | TODO **P0-1** — code Gemini đã xong, **chờ merge/deploy + thử production với khóa thật** |
-| Deploy | Không deploy trong nhiệm vụ gần nhất |
+| Deploy | Admin phân trang, thùng rác và Gom hàng đã deploy ngày 2026-12-10 |
 
 ## Nhật ký bàn giao
+
+### 2026-12-10 — Deploy admin
+
+- Đã chạy migration thùng rác trên Supabase và xác minh API nhận cột `trashed_at`. Đã lên lịch dọn đơn sau 30 ngày.
+- Cloudflare Worker version `a636a0ea-df86-4f56-ace2-cf1756865abf`. Health OK, catalog 32 sản phẩm, gói admin khớp build, API đơn trả 401 khi chưa đăng nhập. Chưa thao tác với đơn thật.
+
+### 2026-12-10 — Gom hàng
+
+- Đã chạy `npm run lint`, `npm run build` và kiểm tra trang Gom hàng local hiển thị 2 đơn mẫu với 2 phân loại.
+- Chưa thử chốt đợt, copy hoặc tải CSV trên giao diện. Lịch sử lưu theo trình duyệt. Chưa deploy.
 
 ### 2026-12-10 — Tích hợp Gemini (Free tier) cho dịch tự động sản phẩm
 
