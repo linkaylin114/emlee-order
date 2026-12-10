@@ -15,6 +15,8 @@
 
 - `Hoàn thành` — đã deploy ô mô tả duy nhất và thử gợi ý mô tả khi nhập Drive/HTML trên production.
 
+- `Hoàn thành` — đã deploy xử lý lỗi quá tải Gemini và thử Drive/HTML trên admin.
+
 ## P0 — Critical
 
 ### P0-1. Tích hợp Google Gemini API (Free tier) cho dịch tự động sản phẩm trong Admin

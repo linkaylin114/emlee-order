@@ -16,7 +16,12 @@
 
 - Form sản phẩm dùng một ô mô tả chi tiết. Nhập Drive hoặc HTML có thể gợi ý mô tả về vị và trải nghiệm ăn.
 
+## 2026-12-11 — Gemini quá tải
+
+- Nhập sản phẩm thử model dự phòng khi Gemini trả 502, 503 hoặc 504.
+
 ## Chưa phát hành
+
 
 
 

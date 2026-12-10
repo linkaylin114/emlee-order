@@ -17,6 +17,10 @@
 
 ## Nhật ký bàn giao
 
+### 2026-12-11 — Gemini quá tải
+
+- Thử model dự phòng cho lỗi 502/503/504. Đã chạy lint, build và 24 kiểm tra offline. Đã deploy Worker version `ce9e0ea4-b412-4881-bb45-ac4976ad3744` và gọi Gemini mới trên admin với mẫu Drive và HTML, cả hai có mô tả nháp. Chuyển model khi 503 được kiểm tra mô phỏng.
+
 ### Gợi ý mô tả trong Admin
 
 - Đã chạy lint, build và 23 kiểm tra Gemini mô phỏng. Đã deploy Cloudflare Worker version `242174d7-0887-422b-82ff-85b46aaef139`. Kiểm tra admin production với Drive (xoài sấy) và HTML (sô-cô-la đen): Gemini trả mô tả tiếng Việt, có thể điền bản nháp vào form. Không tạo sản phẩm thử.

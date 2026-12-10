@@ -177,9 +177,19 @@ await test('invalid JSON / empty reply -> bad_response', async () => {
   assert.equal((await translateCatalogFields(fields)).error?.code, 'bad_response');
 });
 
-await test('5xx -> unavailable', async () => {
+await test('both models returning 503 reports unavailable', async () => {
   handler = () => new Response('oops', { status: 503 });
   assert.equal((await translateCatalogFields(fields)).error?.code, 'unavailable');
+});
+
+await test('503 on the primary model returns a description from the fallback', async () => {
+  const description = 'Xoài sấy dẻo, miếng dày.';
+  handler = (call) => call.url.includes('gemini-3.5-flash-lite') ? new Response('{}', { status: 503 })
+    : geminiReply({ description });
+  const result = await translateCatalogFields({ description: '芒果干 厚切' });
+  assert.equal(result.model, 'gemini-2.5-flash-lite');
+  assert.equal(result.translations?.description, description);
+  assert.equal(calls.length, 2);
 });
 
 await test('unknown primary model (404) falls back to gemini-2.5-flash-lite', async () => {

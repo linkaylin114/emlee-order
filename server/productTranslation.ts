@@ -50,7 +50,7 @@ const messages: Record<TranslationErrorCode, string> = {
   rate_limited: 'Bạn dịch quá nhanh. Hãy đợi một chút rồi thử lại.',
   timeout: 'Gemini phản hồi quá lâu. Dữ liệu gốc được giữ nguyên, hãy thử dịch lại.',
   bad_response: 'Gemini trả về kết quả không đọc được. Dữ liệu gốc được giữ nguyên, hãy thử dịch lại.',
-  unavailable: 'Không kết nối được Gemini lúc này. Dữ liệu gốc được giữ nguyên, hãy thử lại sau.',
+  unavailable: 'Gemini tạm thời không phản hồi. Bạn có thể thử lại mà không cần nhập lại dữ liệu.',
 };
 
 function failure(code: TranslationErrorCode, retryAfterSeconds?: number, detail?: string): TranslationOutcome {
@@ -286,7 +286,7 @@ export async function translateCatalogFields(
       break;
     } catch (error) {
       lastError = error;
-      if (!(error instanceof GeminiHttpError && error.status === 404)) break; // only an unknown model moves to the next candidate
+      if (!(error instanceof GeminiHttpError && [404, 502, 503, 504].includes(error.status))) break;
     }
   }
   if (!result) {
