@@ -8,7 +8,12 @@
 - Lịch sử Gom hàng lưu qua Supabase. Admin có thể đồng bộ từng đợt cũ từ trình duyệt đã chốt.
 - Phân trang 20 sản phẩm, thêm thùng rác đơn hàng 30 ngày và mục Gom hàng theo phân loại từ các đơn đã xác nhận.
 
+## 2026-12-10 — Mô tả sản phẩm
+
+- Chi tiết sản phẩm hiển thị một đoạn mô tả. Viết lại nội dung cho 34 món theo khẩu vị và kết cấu.
+
 ## Chưa phát hành
+
 
 
 

@@ -17,6 +17,10 @@
 
 ## Nhật ký bàn giao
 
+### Mô tả sản phẩm
+
+- Đã kiểm tra lint, build và đối chiếu đủ 34 mô tả với danh mục công khai. Nội dung mới áp dụng khi mô tả gốc còn khớp, ưu tiên nội dung admin đã chỉnh sau đó. Đã deploy Cloudflare Worker version `031ba699-5b69-4704-bdbf-d12e08d1a899`, đối chiếu đủ 34 món và xác minh bundle production khớp bản build.
+
 ### Gom hàng dùng chung giữa các thiết bị
 
 - Đã chạy migration Supabase và deploy Worker version `3650efa0-adbe-490c-bc6c-cba59cf713e8`.

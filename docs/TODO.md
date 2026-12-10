@@ -11,6 +11,8 @@
 
 - `Hoàn thành` — đã chạy migration và deploy lịch sử Gom hàng trên Supabase. Xem kiểm tra production trong HANDOFF.
 
+- `Hoàn thành` — đã deploy bản mô tả chi tiết cho 34 sản phẩm.
+
 ## P0 — Critical
 
 ### P0-1. Tích hợp Google Gemini API (Free tier) cho dịch tự động sản phẩm trong Admin

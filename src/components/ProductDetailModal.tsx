@@ -1,3 +1,4 @@
+import productDescriptions from '../data/productDescriptions.json';
 import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Minus, Plus, ShoppingBag, X } from 'lucide-react';
 import type { CatalogProduct, VariantRow } from '../types/catalog';
@@ -92,6 +93,11 @@ export function ProductDetailModal({
     onAddToCart(product, selectedVariant, quantity);
     onClose();
   };
+
+  const reviewed = (productDescriptions as Record<string, { previous: string; detail: string }>)[product.product_id];
+  const description = reviewed && reviewed.previous === product.description
+    ? reviewed.detail
+    : product.description?.trim();
 
   return (
     <div
@@ -331,12 +337,7 @@ export function ProductDetailModal({
 
               {/* Product Story & Specs */}
               <div className="mt-6 pt-5 border-t border-[#902E25]/15 space-y-3 text-sm text-[#493A35] leading-relaxed">
-                {product.short_description?.trim() && (
-                  <p className="font-medium">{product.short_description.trim()}</p>
-                )}
-                {product.description?.trim() && product.description.trim() !== product.short_description?.trim() && (
-                  <p className="whitespace-pre-line">{product.description.trim()}</p>
-                )}
+                {description && <p className="whitespace-pre-line">{description}</p>}
                 {product.shelf_life && (
                   <dl className="pt-2 text-xs">
                     <div className="bg-[#ECF1F8] border border-[#7DA9DC]/50 p-2.5 rounded-[4px]">
