@@ -17,6 +17,10 @@
 
 ## Nhật ký bàn giao
 
+### Gợi ý mô tả trong Admin
+
+- Đã chạy lint, build và 23 kiểm tra Gemini mô phỏng. Đã deploy Cloudflare Worker version `242174d7-0887-422b-82ff-85b46aaef139`. Kiểm tra admin production với Drive (xoài sấy) và HTML (sô-cô-la đen): Gemini trả mô tả tiếng Việt, có thể điền bản nháp vào form. Không tạo sản phẩm thử.
+
 ### Mô tả sản phẩm
 
 - Đã kiểm tra lint, build và đối chiếu đủ 34 mô tả với danh mục công khai. Nội dung mới áp dụng khi mô tả gốc còn khớp, ưu tiên nội dung admin đã chỉnh sau đó. Đã deploy Cloudflare Worker version `031ba699-5b69-4704-bdbf-d12e08d1a899`, đối chiếu đủ 34 món và xác minh bundle production khớp bản build.

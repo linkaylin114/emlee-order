@@ -7,7 +7,7 @@ const TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
 interface Entry { text: string; uncertain: boolean; at: number }
 
-const kind = (key: string) => key.startsWith('variant_') ? 'variant' : key;
+const kind = (key: string) => key.startsWith('variant_') ? 'variant' : key === 'description' ? 'description-tasting-v1' : key;
 const entryKey = (key: string, source: string) => `${kind(key)}\u0000${source}`;
 
 function load(): Record<string, Entry> {

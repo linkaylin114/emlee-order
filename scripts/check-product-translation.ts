@@ -123,6 +123,15 @@ await test('text without Chinese needs no API call', async () => {
   assert.equal(calls.length, 0);
 });
 
+await test('Vietnamese import evidence generates a description without copying pack sizes', async () => {
+  const description = 'Bánh quy thơm bơ, hợp dùng cùng trà.';
+  handler = () => geminiReply({ description });
+  const result = await translateCatalogFields({ description: 'Bánh quy vị bơ 200 g' }, [], { only: ['description'] });
+  assert.equal(calls.length, 1);
+  assert.equal(result.translations?.description, description);
+  assert.deepEqual(result.uncertain, []);
+});
+
 await test('invalid input and oversized input are rejected without a request', async () => {
   assert.equal((await translateCatalogFields('nope')).translations, null);
   assert.equal((await translateCatalogFields({ name: '饼' }, Array(100).fill('草'.repeat(200)))).translations, null);

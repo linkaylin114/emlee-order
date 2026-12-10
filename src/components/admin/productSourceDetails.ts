@@ -4,7 +4,6 @@ export const productSourceFields = {
   origin: 'Xuất xứ',
   shelf_life: 'Hạn sử dụng',
   storage_note: 'Bảo quản',
-  short_description: 'Mô tả ngắn',
   description: 'Mô tả chi tiết',
 } as const;
 
@@ -65,7 +64,7 @@ export function folderProductDetails(title: string): ProductSourceValues {
   if (!name) return {};
   const brand = /三只松鼠|Three Squirrels/i.test(name) ? '三只松鼠'
     : /比比赞|Bibizan/i.test(name) ? '比比赞' : undefined;
-  return brand ? { name, brand } : { name };
+  return brand ? { name, brand, description: name } : { name, description: name };
 }
 
 export function htmlProductDetails(html: string): ProductSourceValues {
@@ -103,21 +102,18 @@ export function htmlProductDetails(html: string): ProductSourceValues {
   const weight = get('单件净含量', '净含量', '净重');
   const productName = get('品名');
   const name = text(structured.name) || (productName ? [brand.split('/')[0], productName, weight].filter(Boolean).join(' ') : pageTitle);
-  const specifics = [
-    ['净含量', weight], ['包装规格', get('包装规格')], ['配料表', get('配料表', '配料')],
-  ].filter(([, value]) => value).map(([label, value]) => `${label}: ${value}`);
   const summary = meta('og:description') || meta('description');
   const result: ProductSourceValues = {
     name, brand, origin: get('产地', '原产地'), shelf_life: get('保质期'),
     storage_note: get('储藏方法', '储存方式', '贮存条件', '保存方法'),
-    short_description: summary,
-    description: [text(structured.description), ...specifics].filter(Boolean).join('\n'),
+    description: [...new Set([name, text(structured.description), summary, get('口味', '风味'), get('口感'), get('配料表', '配料')].filter(Boolean))]
+      .join('\n').slice(0, 2000),
   };
   return Object.fromEntries(Object.entries(result).filter(([, value]) => value));
 }
 
 export function translateProductDetails(values: ProductSourceValues): ProductSourceValues {
-  return Object.fromEntries(Object.entries(values).map(([field, original]) => {
+  return Object.fromEntries(Object.entries(values).filter(([field]) => field !== 'description').map(([field, original]) => {
     const strawberryGoatMilkSnowflake = /三只松鼠|Three Squirrels/i.test(original) &&
       /冻干草莓|凍乾草莓/.test(original) && /羊奶芙/.test(original) && /雪花酥/.test(original);
     if (field === 'name' && strawberryGoatMilkSnowflake) {

@@ -199,6 +199,7 @@ export function ImageImportPanel({ capacity, priceSettings, busy, onReadDrive, o
     const kept = keptFields.length + keptVariants.length;
     setDetailNotice([
       remote?.error,
+      original.description && !draft.description ? 'Chưa có gợi ý mô tả. Bạn có thể viết thêm ở ô Mô tả chi tiết.' : '',
       htmlText === undefined
         ? 'Gợi ý lấy từ tên thư mục. Hãy chọn file HTML sản phẩm để đọc phân loại và thông tin chi tiết.'
         : partial ? 'Một số từ còn bằng tiếng Trung. Hãy chỉnh các mục còn chữ Trung trước khi điền vào sản phẩm.'

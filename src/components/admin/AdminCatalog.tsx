@@ -492,7 +492,7 @@ export function AdminCatalog({ admin, tab, onShowProducts }: {
                   </div>
                 )}
                 <h3 className="text-xl font-bold">{selected.update.name ?? selected.product.name}</h3>
-                <p>{selected.update.short_description ?? selected.product.short_description}</p>
+                <p>{selected.update.description ?? selected.product.description}</p>
                 <ul className="divide-y divide-[#efe5dc]">
                   {selectedVariants.map((variant) => (
                     <li className="flex justify-between gap-3 py-2 text-sm" key={variant.variant_id}>

@@ -13,6 +13,8 @@
 
 - `Hoàn thành` — đã deploy bản mô tả chi tiết cho 34 sản phẩm.
 
+- `Hoàn thành` — đã deploy ô mô tả duy nhất và thử gợi ý mô tả khi nhập Drive/HTML trên production.
+
 ## P0 — Critical
 
 ### P0-1. Tích hợp Google Gemini API (Free tier) cho dịch tự động sản phẩm trong Admin

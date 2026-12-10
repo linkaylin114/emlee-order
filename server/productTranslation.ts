@@ -111,7 +111,7 @@ export function resetTranslationState() {
 
 type CacheEntry = { text: string; uncertain: boolean; at: number };
 const cache = new Map<string, CacheEntry>();
-const cacheKey = (key: string, source: string) => `${key.startsWith('variant_') ? 'variant' : key}\u0000${source}`;
+const cacheKey = (key: string, source: string) => `${key.startsWith('variant_') ? 'variant' : key === 'description' ? 'description-tasting-v1' : key}\u0000${source}`;
 
 function remember(key: string, source: string, text: string, uncertain: boolean, now: number) {
   cache.set(cacheKey(key, source), { text, uncertain, at: now });
@@ -162,9 +162,11 @@ const SYSTEM_INSTRUCTION = [
   'Return a JSON object with exactly the same keys as the input, plus an "uncertain" array.',
   'Rules:',
   '- "name": short, natural Vietnamese product name. Keep product type, flavor, brand and stated weight. Remove repeated marketplace/SEO keywords and generic promotional phrases.',
+  '- "description": write a Vietnamese tasting description in 2–3 short sentences using the source evidence, even when the source is already Vietnamese or English.',
+  '- For "description", prioritize stated flavor, aroma, texture, filling or finish, and who might enjoy it. If the title is the only evidence, use only traits apparent from the title and suggest who might enjoy that known flavor. If there is no usable evidence, return an empty description. Avoid pack sizes and SKU lists unless essential. Never invent sensory traits, reviews, popularity, sales, or health claims.',
   '- "brand": keep the official brand name. Use the official Latin-script name when it is well known (for example 三只松鼠 = Three Squirrels); otherwise keep the original text. Do not invent brands.',
   '- Keys starting with "variant_" are SKU option names: clearly distinguish flavor and pack size, keep the original order of options.',
-  '- Keep every number, unit, size, weight, shelf life, date, percentage and product code exactly as in the source. Put a space between a number and its unit (250 g).',
+  '- Keep every number, unit, size, weight, shelf life, date, percentage and product code exactly as in the source, except for the tasting description which may omit specs. Put a space between a number and its unit (250 g).',
   '- Do not add, infer, verify or embellish any fact. Do not add prices, warranties, health claims or promotions.',
   '- Preserve line breaks in multi-line values.',
   '- If you are not confident about a value (unknown term, ambiguous brand), still give your best translation but list its key in "uncertain".',
@@ -247,7 +249,7 @@ export async function translateCatalogFields(
 ): Promise<TranslationOutcome> {
   const source = parseInput(input, variantInput, options.only);
   if (!source) return { translations: null, uncertain: [], cached: [], error: { code: 'bad_response', message: 'Dữ liệu cần dịch không hợp lệ hoặc quá dài.' } };
-  const keys = Object.keys(source).filter((key) => hasHan(source[key]));
+  const keys = Object.keys(source).filter((key) => key === 'description' || hasHan(source[key]));
   if (!keys.length) return { translations: {}, uncertain: [], cached: [] };
 
   const key = geminiKey();
@@ -303,7 +305,7 @@ export async function translateCatalogFields(
     const limit = name.startsWith('variant_') ? MAX_VARIANT_LENGTH : TRANSLATABLE_FIELD_LIMITS[name as keyof typeof TRANSLATABLE_FIELD_LIMITS];
     // eslint-disable-next-line no-control-regex
     const text = value.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim().slice(0, limit);
-    const doubtful = reported.includes(name) || looksUncertain(missing[name], text);
+    const doubtful = reported.includes(name) || (name === 'description' ? hasHan(text) : looksUncertain(missing[name], text));
     translations[name] = text;
     if (doubtful) uncertain.add(name);
     remember(name, missing[name], text, doubtful, now);

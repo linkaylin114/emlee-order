@@ -12,7 +12,12 @@
 
 - Chi tiết sản phẩm hiển thị một đoạn mô tả. Viết lại nội dung cho 34 món theo khẩu vị và kết cấu.
 
+## 2026-12-10 — Mô tả khi nhập sản phẩm
+
+- Form sản phẩm dùng một ô mô tả chi tiết. Nhập Drive hoặc HTML có thể gợi ý mô tả về vị và trải nghiệm ăn.
+
 ## Chưa phát hành
+
 
 
 

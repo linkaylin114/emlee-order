@@ -241,7 +241,7 @@ export function ProductEditor({ item, categories, collections, priceSettings, de
       name: text('name'), brand: text('brand'), category_id: categoryId,
       origin: text('origin'), badge_text: text('badge_text'), sort_order: Number(values.get('sort_order')),
       shelf_life: text('shelf_life'), storage_note: text('storage_note'),
-      short_description: text('short_description'), description: text('description'),
+      short_description: update?.short_description ?? product?.short_description ?? '', description: text('description'),
       collection_ids: values.getAll('collections').map(String), hidden: !values.has('visible'),
       is_featured: values.has('featured'), images, variants: variants.map(({ pricing, ...variant }) => variant),
     });
@@ -298,11 +298,8 @@ export function ProductEditor({ item, categories, collections, priceSettings, de
             <input className={input} type="number" min={0} step={1} name="sort_order" defaultValue={update?.sort_order ?? product?.sort_order ?? 0} />
           </label>
         </div>
-        <label className="block space-y-1 text-sm font-semibold">Mô tả ngắn
-          <textarea className={input} name="short_description" maxLength={1000} rows={2} defaultValue={update?.short_description ?? product?.short_description} />
-        </label>
         <label className="block space-y-1 text-sm font-semibold">Mô tả chi tiết
-          <textarea className={input} name="description" maxLength={2000} rows={3} defaultValue={update?.description ?? product?.description} />
+          <textarea className={input} name="description" maxLength={2000} rows={4} placeholder="Vị lúc mới ăn, độ giòn hay mềm, hậu vị và khẩu vị phù hợp…" defaultValue={update?.description ?? product?.description} />
         </label>
         {!!collections.length && <fieldset>
           <legend className="mb-2 text-sm font-semibold">Bộ sưu tập</legend>
