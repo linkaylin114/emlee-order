@@ -7,15 +7,22 @@
 
 | Mục | Giá trị |
 | --- | --- |
-| Cập nhật lần cuối | 2026-12-10 |
-| Branch làm việc | `feature/gemini-translation` (tạo từ `docs/project-knowledge`, nền `origin/emlee-local-deploy`) |
-| Commit nền | `c443e17` (docs) trên `a86be42` |
-| Nhánh chứa code production | `emlee-local-deploy` (**không phải** `main`) |
-| Production | https://emlee-order.linkaylin411.workers.dev/ — `/api/health` ok, `/api/catalog` 21 sản phẩm (kiểm tra 2026-12-09) |
-| Nhiệm vụ kế tiếp chính | TODO **P0-1** — code Gemini đã xong, **chờ merge/deploy + thử production với khóa thật** |
-| Deploy | Admin phân trang, thùng rác và Gom hàng đã deploy ngày 2026-12-10 |
+| Cập nhật lần cuối | 2026-12-11 |
+| Branch làm việc | `chore/unify-main` (từ `origin/emlee-local-deploy` @ `78e85e2`) |
+| Nhánh chứa code production | `emlee-local-deploy`; sau khi PR hợp nhất được merge thì là `main` |
+| Production | https://emlee-order.linkaylin411.workers.dev/ — `/api/health` ok, `/api/catalog` 35 sản phẩm, 4 danh mục (kiểm tra 2026-12-11) |
+| Nhiệm vụ kế tiếp chính | Merge PR hợp nhất `main` (P1-4); sau đó P1-1 (cài đặt + lockfile) |
+| Deploy | Bản mới nhất: Worker version `ce9e0ea4-b412-4881-bb45-ac4976ad3744` (2026-12-11, Gemini dự phòng) |
 
 ## Nhật ký bàn giao
+
+### 2026-12-11 — Hợp nhất nhánh `main` (P1-4)
+
+- **Agent:** Claude Code. **Branch:** `chore/unify-main`.
+- **Đã làm:** merge `origin/main` vào nhánh tách từ `emlee-local-deploy` bằng `git merge -s ours`. Cây file giống hệt `emlee-local-deploy` @ `78e85e2`; commit Firestore `2876670` của `main` vào lịch sử nhưng **không** đưa file về (code đó đã được thay bằng Supabase/Worker). Cập nhật AGENTS, CLAUDE, ARCHITECTURE, DEPLOYMENT, PROJECT_CONTEXT, TODO, CHANGELOG để coi `main` là nhánh production.
+- **Kiểm tra:** `npm run lint` pass, `npm run build` pass, `npm run test:translation` 24/24 pass (cài bằng `--legacy-peer-deps`).
+- **Deploy:** không deploy. Repo không có CI; chưa rõ Cloudflare có Git integration theo dõi `main` không **[CẦN XÁC MINH]** — nếu có, merge PR sẽ build lại đúng code đang chạy.
+- **Bước tiếp theo:** người dùng duyệt và merge PR vào `main`; cân nhắc đặt `emlee-local-deploy` = `main` hoặc ngừng dùng nhánh đó.
 
 ### 2026-12-11 — Gemini quá tải
 

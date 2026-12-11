@@ -32,7 +32,7 @@
 | Ngôn ngữ giao diện | Tiếng Việt |
 | Stack | React 19 + Vite 8 + Tailwind CSS 4 (frontend); Cloudflare Worker `worker.ts` (backend production); Express `server.ts` (dev/chạy Node); Supabase (dữ liệu); Firebase Auth đăng nhập Google (Admin) |
 
-> ⚠️ **Lưu ý quan trọng về branch:** code đang chạy production (Cloudflare Worker, Supabase, Firebase Auth admin) nằm ở nhánh `emlee-local-deploy`, **không** có trong `main`. `main` vẫn là bản AI Studio/Firebase Firestore cũ. Xem [docs/HANDOFF.md](docs/HANDOFF.md) mục "Branch". Đừng nhầm hai nhánh này.
+> ⚠️ **Lưu ý về branch:** từ 2026-12-11, `main` chứa code production (Cloudflare Worker, Supabase, Firebase Auth admin), đã hợp nhất từ `emlee-local-deploy`. Tạo nhánh mới từ `main`. Bản AI Studio/Firestore cũ (commit `2876670`) chỉ còn trong lịch sử Git, file của nó **không** được đưa lại. Nếu thấy `emlee-local-deploy` có commit mới hơn `main`, báo người dùng trước khi làm.
 
 ## 3. Nguyên tắc bắt buộc
 
@@ -107,7 +107,7 @@ Chi tiết: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 - `SUPABASE_SECRET_KEY` chỉ dùng phía server. Bảng `emlee_orders` bật RLS và thu hồi quyền `anon/authenticated` — **không** nới quyền này.
 - Admin API yêu cầu `Authorization: Bearer <Firebase ID token>`, provider `google.com`, email đã xác minh và nằm trong `ADMIN_GOOGLE_EMAILS`. Không thêm đường tắt bỏ qua kiểm tra này.
 - Các route POST/PATCH admin và `/api/orders` kiểm tra `Origin` trùng origin của request. Giữ nguyên.
-- `firebase-applet-config.json`/`firestore.rules` chỉ có ở `main` (di sản AI Studio). Không dùng cho nhánh production.
+- `firebase-applet-config.json`/`firestore.rules` chỉ còn trong lịch sử Git (commit `2876670`, di sản AI Studio). Không khôi phục, không dùng.
 - Không commit file `.catalog-*.json`, `.catalog-*/` (đã `.gitignore`), vì có thể chứa dữ liệu cửa hàng.
 - Khi nghi ngờ lộ secret: dừng lại, báo người dùng để họ **rotate** key.
 

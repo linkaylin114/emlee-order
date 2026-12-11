@@ -53,7 +53,7 @@
 - **Hoàn thành khi:** DEPLOYMENT.md mục 5/7/10 hết nhãn **[CẦN XÁC MINH]**.
 
 ### P1-4. Hợp nhất chiến lược nhánh `main` ↔ `emlee-local-deploy`
-- **Trạng thái:** `Chờ người dùng`.
+- **Trạng thái:** `Đang làm` — người dùng chọn hợp nhất (2026-12-11). Nhánh `chore/unify-main` đã merge lịch sử `main` với cây production giữ nguyên; PR vào `main` chờ người dùng duyệt merge.
 - **Vấn đề:** `main` chứa bản Firestore/AI Studio cũ; code production ở `emlee-local-deploy` (18 commit phía trước điểm tách `df77908`). `main` còn commit `2876670` mà nhánh production không có. Rủi ro: agent mới clone `main` sẽ làm việc trên code cũ.
 - **Việc cần làm (cần người dùng quyết):** xác định nhánh nào là nguồn sự thật; có thể merge/đổi nhánh mặc định sau khi được duyệt. **Không tự merge vào `main`.**
 - **Hoàn thành khi:** nhánh mặc định phản ánh code production; AGENTS.md cập nhật.

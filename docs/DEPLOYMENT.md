@@ -7,7 +7,7 @@
 ## 1. Yêu cầu
 
 - Node.js (đã thử trên v24.19.0). Wrangler (Cloudflare CLI): cài khi cần deploy — repo **không** khai báo `wrangler` trong dependencies.
-- Lockfile: nhánh này **không có** `package-lock.json`/`bun.lock` (`bun.lock` chỉ có ở `main`).
+- Lockfile: repo **không có** `package-lock.json`/`bun.lock` (`bun.lock` cũ chỉ còn trong lịch sử, commit `2876670`).
 
 ## 2. Cài đặt dependencies
 
@@ -87,7 +87,7 @@ Quy tắc: không bao giờ điền giá trị thật vào `.env.example`, tài 
 ## 7. Quy trình deploy (khi người dùng đã đồng ý)
 
 ```bash
-git switch emlee-local-deploy        # hoặc nhánh đã được duyệt
+git switch main                     # hoặc nhánh đã được duyệt
 npm install --legacy-peer-deps
 npm run lint && npm run build
 npx wrangler deploy                  # cần: wrangler login, đúng tài khoản Cloudflare

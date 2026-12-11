@@ -1,6 +1,6 @@
 # ARCHITECTURE — Kiến trúc kỹ thuật Emlee Order
 
-> Phạm vi: nhánh `emlee-local-deploy` @ `a86be42` (nhánh chứa code production). `main` là bản cũ (Firebase Firestore, AI Studio) — xem mục 11.
+> Phạm vi: code production, khảo sát ở nhánh `emlee-local-deploy` @ `a86be42`; từ 2026-12-11 nằm ở `main` — xem mục 11.
 > Mọi nội dung dưới đây được đọc từ source. Chỗ nào suy luận từ cấu hình ghi **[CẦN XÁC MINH]**.
 
 ## 1. Tech stack
@@ -181,6 +181,7 @@ Ghi chú: Worker tin claims đã decode sau khi Identity Toolkit chấp nhận t
 
 ## 11. Di sản và khác biệt giữa các nhánh
 
-- `main`: bản AI Studio/Firebase Firestore (có `firestore.rules`, `firebase-applet-config.json`, `security_spec.md`, `src/firebase.ts`, `bun.lock`). **Không** có Worker/Supabase.
-- `emlee-local-deploy`: bản production hiện tại, đã xóa các file Firestore trên.
+- `main`: code production. Ngày 2026-12-11 đã hợp nhất `emlee-local-deploy` bằng merge giữ nguyên cây production (`-s ours`).
+- Bản AI Studio/Firebase Firestore (`firestore.rules`, `firebase-applet-config.json`, `security_spec.md`, `src/firebase.ts`, `bun.lock`) chỉ còn trong lịch sử, commit `2876670`. **Không** có Worker/Supabase.
+- `emlee-local-deploy`: nhánh production cũ, giữ lại để tham chiếu.
 - `package.json` vẫn mang tên `react-example`; `metadata.json` và `public/assets/aistudio/` là di sản AI Studio.

@@ -6,7 +6,7 @@
 
 1. Đọc [AGENTS.md](AGENTS.md), [docs/PROJECT_CONTEXT.md](docs/PROJECT_CONTEXT.md), [docs/HANDOFF.md](docs/HANDOFF.md), [docs/TODO.md](docs/TODO.md).
 2. Đọc tài liệu kỹ thuật liên quan nhiệm vụ (ARCHITECTURE / DESIGN_SYSTEM / FEATURES / DEPLOYMENT).
-3. Chạy `git status` và `git branch --show-current`. Nhớ: code production ở nhánh `emlee-local-deploy`, không phải `main`.
+3. Chạy `git status` và `git branch --show-current`. Code production ở `main` (đã hợp nhất từ `emlee-local-deploy` ngày 2026-12-11).
 4. Chỉ đọc file cần thiết. `server.ts` (~1700 dòng) và vài file admin rất dài — dùng tìm kiếm/đọc theo đoạn.
 
 ## Cách làm việc với Claude Code

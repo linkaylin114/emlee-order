@@ -3,6 +3,10 @@
 > Tổng hợp **chỉ từ Git history có thể xác minh** (`git log`). Mọi commit dưới đây nằm trên nhánh `emlee-local-deploy`; hai commit đầu và `2876670` ở `main`. Ngày theo ngày commit (author date). Không có tag/release. Nhóm "loại thay đổi" là phân loại của người viết tài liệu dựa trên thông điệp commit và file bị đổi — không phải của tác giả.
 > Mục mới thêm **lên đầu** mục "Chưa phát hành".
 
+## 2026-12-11 — Hợp nhất nhánh
+
+- `main` nhận toàn bộ code production từ `emlee-local-deploy`. Code bản Firestore cũ không được đưa lại, chỉ còn trong lịch sử. Không đổi hành vi website.
+
 ## 2026-12-10 — Admin
 
 - Lịch sử Gom hàng lưu qua Supabase. Admin có thể đồng bộ từng đợt cũ từ trình duyệt đã chốt.

@@ -80,7 +80,7 @@ sequenceDiagram
 | Giá phía server là chuẩn; giá giỏ hàng lệch sẽ bị từ chối (HTTP 409) | `server/onlineOrders.ts` |
 | Mỗi đơn idempotent theo `requestId` để tránh trùng khi bấm lại | `server/onlineOrders.ts` + khóa chính `request_id` |
 | Ảnh sản phẩm tối đa 1 MB, JPEG/PNG/WebP (tải từ máy) | `server/catalogEditorMedia.ts`, `ProductEditor.tsx` |
-| Chuyển từ Firebase Firestore (AI Studio) sang Supabase + Cloudflare Workers | Lịch sử Git `18ca0bc`, `0302f58`; `main` còn bản Firestore cũ |
+| Chuyển từ Firebase Firestore (AI Studio) sang Supabase + Cloudflare Workers | Lịch sử Git `18ca0bc`, `0302f58`; bản Firestore cũ chỉ còn trong lịch sử (`2876670`) |
 | Dịch sản phẩm Trung→Việt có sẵn từ điển cục bộ làm phương án dự phòng | `src/components/admin/productSourceDetails.ts` |
 
 **[CẦN XÁC MINH]**: chiến lược giá/hoa hồng ngoài công thức trên, kế hoạch sau mùa Tết 2027, việc dùng tên miền riêng.
