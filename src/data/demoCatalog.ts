@@ -124,7 +124,7 @@ export const DEMO_SETTINGS: SettingRow[] = [
   },
   {
     key: 'hero_title',
-    value: 'Tết này không lo đói, đã có Emlee lo!',
+    value: 'Tết thảnh thơi, ăn chơi tới bến!',
     group: 'hero',
   },
   {
@@ -918,37 +918,10 @@ export function parseSettingsRows(rows: SettingRow[]): SiteSettings {
  * Pure relational join hydrating raw 6-tab Google Sheets data into storefront CatalogPayload.
  * Used identically for Demo data (Phase 1) and live Google Sheets data (Phase 2).
  */
-export const EMLEE_PRESET_IMAGES: Array<{ label: string; url: string }> = [
-  {
-    label: 'Hộp quà Emlee Signature',
-    url: '/src/assets/images/hero_emlee_confectionery_1796058187499.jpg',
-  },
-  {
-    label: 'Nama Chocolate Hokkaido',
-    url: '/src/assets/images/prod_nama_chocolate_1796058185373.jpg',
-  },
-  {
-    label: 'Bánh quy phô mai & bơ',
-    url: '/src/assets/images/prod_butter_cookies_1796058185494.jpg',
-  },
-  {
-    label: 'Socola Truffle Bỉ',
-    url: '/src/assets/images/prod_belgian_truffles_1796058187678.jpg',
-  },
-  {
-    label: 'Dâu sấy phủ kem Matcha',
-    url: '/src/assets/images/prod_strawberry_sweets_1796058187740.jpg',
-  },
-  {
-    label: 'Bánh quy Caramel & Trà chiều',
-    url: '/src/assets/images/prod_caramel_biscuits_1796058199189.jpg',
-  },
-];
-
 export function hydrateCatalog(
   tables: RawSheetTables,
   meta: {
-    source: 'demo' | 'google_sheets' | 'firestore';
+    source: 'demo' | 'google_sheets';
     isDemoData: boolean;
     spreadsheetId: string;
     demoNotice?: string;

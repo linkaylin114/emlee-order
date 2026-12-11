@@ -15,7 +15,7 @@ export type OrderStatus =
 
 export type PaymentStatus = 'unpaid' | 'deposited' | 'paid' | 'refunded';
 
-export type OrderSyncStatus = 'local_demo' | 'pending_sync' | 'synced';
+export type OrderSyncStatus = 'local' | 'local_demo' | 'pending_sync' | 'synced';
 
 export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   pending: 'Chờ xác nhận',

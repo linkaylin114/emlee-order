@@ -17,7 +17,7 @@ interface CartDrawerProps {
   onRemoveItem: (productId: string, variantId: string) => void;
   onClearCart: () => void;
   onNoteChange: (note: string) => void;
-  onSubmitOrder: (customer: CustomerCheckoutInfo) => void;
+  onSubmitOrder: (customer: CustomerCheckoutInfo) => Promise<void>;
 }
 
 const CUSTOMER_STORAGE_KEY = 'emlee_order_customer_draft_v1';
@@ -70,6 +70,9 @@ export function CartDrawer({
   const [copyFallbackNotice, setCopyFallbackNotice] = useState(false);
   const [showOrderPreview, setShowOrderPreview] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
+  const sendingRef = useRef(false);
 
   const formRef = useRef<HTMLDivElement | null>(null);
   const nameInputRef = useRef<HTMLInputElement | null>(null);
@@ -136,9 +139,9 @@ export function CartDrawer({
     }
   };
 
-  const handleSubmit = (e?: React.FormEvent) => {
+  const handleSubmit = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    if (items.length === 0) return;
+    if (!items.length || sendingRef.current) return;
 
     const nextErrors: { customerName?: string; customerPhone?: string } = {};
     const trimmedName = customerFields.customerName.trim();
@@ -166,18 +169,28 @@ export function CartDrawer({
     }
 
     setErrors({});
-    onSubmitOrder({
-      customerName: trimmedName,
-      customerPhone: customerFields.customerPhone.trim(),
-      customerSocial: customerFields.customerSocial.trim(),
-      shippingAddress: customerFields.shippingAddress.trim(),
-      customerNote: customerNote.trim(),
-    });
+    sendingRef.current = true;
+    setSubmitting(true);
+    setSubmitError('');
+    try {
+      await onSubmitOrder({
+        customerName: trimmedName,
+        customerPhone: customerFields.customerPhone.trim(),
+        customerSocial: customerFields.customerSocial.trim(),
+        shippingAddress: customerFields.shippingAddress.trim(),
+        customerNote: customerNote.trim(),
+      });
+    } catch (error) {
+      setSubmitError(error instanceof Error && !(error instanceof SyntaxError) ? error.message : 'Chưa gửi được đơn. Vui lòng thử lại.');
+    } finally {
+      sendingRef.current = false;
+      setSubmitting(false);
+    }
   };
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-[#4A2511]/45"
+      className="fixed inset-0 z-50 flex justify-end bg-[#902E25]/45"
       role="dialog"
       aria-modal="true"
       aria-labelledby="cart-drawer-title"
@@ -185,24 +198,24 @@ export function CartDrawer({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg h-full bg-[#FDF9F0] border-l border-[#4A2511]/20 flex flex-col"
+        className="w-full max-w-lg h-full bg-[#FAF3E7] border-l border-[#902E25]/20 flex flex-col"
       >
         {/* Top Pastel Blue & Cream Stripe Trim */}
-        <div className="h-3 w-full emlee-stripes-band shrink-0 border-b border-[#4A2511]/15" />
+        <div className="h-3 w-full emlee-stripes-band shrink-0 border-b border-[#902E25]/15" />
 
         {/* Cart Header */}
-        <div className="px-5 py-4 border-b border-[#4A2511]/15 flex items-center justify-between gap-3 bg-[#FDF9F0]">
+        <div className="px-5 py-4 border-b border-[#902E25]/15 flex items-center justify-between gap-3 bg-[#FAF3E7]">
           <div>
             <h2
               id="cart-drawer-title"
-              className="font-script text-[1.45rem] leading-snug text-[#4A2511]"
+              className="font-script text-[1.45rem] leading-snug text-[#902E25]"
             >
               Chiếc giỏ{' '}
               <span className="highlight-butter px-1">
                 đầy đồ ngon
               </span>
             </h2>
-            <p className="text-xs text-[#7A5C4B] price-num mt-0.5">
+            <p className="text-xs text-[#795149] price-num mt-0.5">
               {totalItems > 0 ? `${totalItems} món đã nằm gọn trong giỏ` : 'Chưa có món nào hết'}
             </p>
           </div>
@@ -211,29 +224,29 @@ export function CartDrawer({
             type="button"
             onClick={onClose}
             aria-label="Đóng giỏ hàng"
-            className="w-10 h-10 inline-flex items-center justify-center bg-[#FFFDF8] text-[#4A2511] border border-[#4A2511]/20 hover:border-[#4A2511] hover:bg-[#F6F0A3]/60 rounded-[4px] transition-colors"
+            className="w-10 h-10 inline-flex items-center justify-center bg-[#FFF8ED] text-[#902E25] border border-[#902E25]/20 hover:border-[#902E25] hover:bg-[#F5B6C4]/60 rounded-[4px] transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Scrollable Cart Items + Customer Form */}
-        <div className="flex-1 overflow-y-auto px-5 py-4 space-y-5 bg-[#FDF9F0]">
+        <div className="flex-1 overflow-y-auto px-5 py-4 space-y-5 bg-[#FAF3E7]">
           {items.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center text-center py-12 px-4">
-              <div className="w-14 h-14 bg-[#FFF1B5] border border-[#43302E]/25 rounded-[4px] flex items-center justify-center text-[#43302E] mb-4">
+              <div className="w-14 h-14 bg-[#F8D8E2] border border-[#642D29]/25 rounded-[4px] flex items-center justify-center text-[#642D29] mb-4">
                 <ShoppingBag className="w-6 h-6" />
               </div>
-              <p className="text-lg font-extrabold text-[#43302E]">
+              <p className="text-lg font-extrabold text-[#642D29]">
                 Ơ kìa, giỏ còn đói bụng!
               </p>
-              <p className="mt-1.5 text-sm text-[#755E5B] max-w-xs leading-relaxed">
+              <p className="mt-1.5 text-sm text-[#79544D] max-w-xs leading-relaxed">
                 Ghé tiệm chọn vài món bánh kẹo, socola cho đầy giỏ rồi gửi đơn cho Emlee nha.
               </p>
               <button
                 type="button"
                 onClick={onClose}
-                className="mt-5 px-5 py-2.5 bg-[#43302E] text-white text-sm font-semibold rounded-[4px] hover:bg-[#2E201F] transition-colors"
+                className="mt-5 px-5 py-2.5 bg-[#642D29] text-white text-sm font-semibold rounded-[4px] hover:bg-[#48201E] transition-colors"
               >
                 Lượn tiệm thêm chút
               </button>
@@ -241,13 +254,13 @@ export function CartDrawer({
           ) : (
             <>
               {/* Itemized Cart List */}
-              <div className="border border-[#43302E]/18 rounded-[4px] divide-y divide-[#43302E]/12 bg-white">
+              <div className="border border-[#642D29]/18 rounded-[4px] divide-y divide-[#642D29]/12 bg-white">
                 {items.map((item) => (
                   <div
                     key={`${item.productId}_${item.variantId}`}
                     className="p-3.5 flex gap-3.5"
                   >
-                    <div className="w-20 h-20 shrink-0 bg-[#FAF9F7] border border-[#43302E]/15 rounded-[4px] overflow-hidden">
+                    <div className="w-20 h-20 shrink-0 bg-[#FAF2E8] border border-[#642D29]/15 rounded-[4px] overflow-hidden">
                       <ProductImage
                         src={item.imageUrl}
                         alt={item.productName}
@@ -258,38 +271,38 @@ export function CartDrawer({
                     <div className="flex-1 min-w-0 flex flex-col">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <p className="text-[11px] font-semibold text-[#755E5B] truncate">
+                          <p className="text-[11px] font-semibold text-[#79544D] truncate">
                             {item.brand}
                           </p>
-                          <h3 className="text-sm font-semibold text-[#43302E] leading-snug line-clamp-2">
+                          <h3 className="text-sm font-semibold text-[#642D29] leading-snug line-clamp-2">
                             {item.productName}
                           </h3>
-                          <p className="mt-0.5 text-xs text-[#755E5B]">{item.variantName}</p>
+                          <p className="mt-0.5 text-xs text-[#79544D]">{item.variantName}</p>
                         </div>
 
                         <button
                           type="button"
                           onClick={() => onRemoveItem(item.productId, item.variantId)}
                           aria-label={`Xóa ${item.productName}`}
-                          className="w-9 h-9 -mr-1.5 -mt-1 inline-flex items-center justify-center rounded-[4px] text-[#755E5B] hover:text-[#43302E] hover:bg-[#FFF1B5]/45 transition-colors shrink-0"
+                          className="w-9 h-9 -mr-1.5 -mt-1 inline-flex items-center justify-center rounded-[4px] text-[#79544D] hover:text-[#642D29] hover:bg-[#F8D8E2]/45 transition-colors shrink-0"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
                       </div>
 
                       <div className="mt-2.5 flex items-center justify-between gap-2">
-                        <div className="inline-flex items-center border border-[#43302E]/25 rounded-[4px] bg-white">
+                        <div className="inline-flex items-center border border-[#642D29]/25 rounded-[4px] bg-white">
                           <button
                             type="button"
                             onClick={() =>
                               onUpdateQuantity(item.productId, item.variantId, item.quantity - 1)
                             }
                             aria-label="Giảm số lượng"
-                            className="w-9 h-9 inline-flex items-center justify-center text-[#43302E] hover:bg-[#FFF1B5]/60 transition-colors"
+                            className="w-9 h-9 inline-flex items-center justify-center text-[#642D29] hover:bg-[#F8D8E2]/60 transition-colors"
                           >
                             <Minus className="w-3.5 h-3.5" />
                           </button>
-                          <span className="w-8 text-center text-xs font-bold text-[#43302E] price-num">
+                          <span className="w-8 text-center text-xs font-bold text-[#642D29] price-num">
                             {item.quantity}
                           </span>
                           <button
@@ -299,17 +312,17 @@ export function CartDrawer({
                               onUpdateQuantity(item.productId, item.variantId, item.quantity + 1)
                             }
                             aria-label="Tăng số lượng"
-                            className="w-9 h-9 inline-flex items-center justify-center text-[#43302E] hover:bg-[#FFF1B5]/60 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                            className="w-9 h-9 inline-flex items-center justify-center text-[#642D29] hover:bg-[#F8D8E2]/60 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                           >
                             <Plus className="w-3.5 h-3.5" />
                           </button>
                         </div>
 
                         <div className="text-right">
-                          <span className="block text-[11px] text-[#755E5B] price-num">
+                          <span className="block text-[11px] text-[#79544D] price-num">
                             Đơn giá: {formatVnd(item.priceVnd)}
                           </span>
-                          <span className="block text-sm font-bold text-[#43302E] price-num">
+                          <span className="block text-sm font-bold text-[#642D29] price-num">
                             {formatVnd(item.priceVnd * item.quantity)}
                           </span>
                         </div>
@@ -324,7 +337,7 @@ export function CartDrawer({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="text-[#43302E] font-semibold hover:underline"
+                  className="text-[#642D29] font-semibold hover:underline"
                 >
                   Lượn tiệm thêm chút
                 </button>
@@ -343,7 +356,7 @@ export function CartDrawer({
                     <button
                       type="button"
                       onClick={() => setConfirmClear(false)}
-                      className="text-[#755E5B] hover:text-[#43302E]"
+                      className="text-[#79544D] hover:text-[#642D29]"
                     >
                       Hủy
                     </button>
@@ -352,7 +365,7 @@ export function CartDrawer({
                   <button
                     type="button"
                     onClick={() => setConfirmClear(true)}
-                    className="text-[#755E5B] hover:text-[#43302E]"
+                    className="text-[#79544D] hover:text-[#642D29]"
                   >
                     Xóa hết giỏ
                   </button>
@@ -364,16 +377,16 @@ export function CartDrawer({
                 id="emlee-checkout-form"
                 onSubmit={handleSubmit}
                 noValidate
-                className="pt-4 border-t border-[#43302E]/15 space-y-3.5"
+                className="pt-4 border-t border-[#642D29]/15 space-y-3.5"
               >
                 <div ref={formRef}>
-                  <h3 className="text-base sm:text-[17px] font-extrabold tracking-[-0.01em] text-[#43302E]">
+                  <h3 className="text-base sm:text-[17px] font-extrabold tracking-[-0.01em] text-[#642D29]">
                     Cho Emlee xin chút{' '}
                     <span className="font-editorial italic font-semibold highlight-blue">
                       thông tin nha!
                     </span>
                   </h3>
-                  <p className="mt-0.5 text-xs text-[#755E5B]">
+                  <p className="mt-0.5 text-xs text-[#79544D]">
                     Chế độ thử nghiệm: đơn gửi sẽ lưu thử vào trang Admin (/admin), chưa gửi thật.
                   </p>
                 </div>
@@ -382,7 +395,7 @@ export function CartDrawer({
                   <div>
                     <label
                       htmlFor="checkout-name"
-                      className="block text-xs font-bold text-[#43302E] mb-1"
+                      className="block text-xs font-bold text-[#642D29] mb-1"
                     >
                       Tên khách hàng <span className="text-[#B42318]">*</span>
                     </label>
@@ -394,10 +407,10 @@ export function CartDrawer({
                       value={customerFields.customerName}
                       onChange={(e) => updateField('customerName', e.target.value)}
                       placeholder="VD: Minh Anh"
-                      className={`w-full h-10 px-3 bg-white border rounded-[4px] text-sm text-[#43302E] placeholder:text-[#755E5B]/65 focus:outline-none ${
+                      className={`w-full h-10 px-3 bg-white border rounded-[4px] text-sm text-[#642D29] placeholder:text-[#79544D]/65 focus:outline-none ${
                         errors.customerName
                           ? 'border-[#B42318] focus:border-[#B42318]'
-                          : 'border-[#43302E]/25 focus:border-[#43302E]'
+                          : 'border-[#642D29]/25 focus:border-[#642D29]'
                       }`}
                     />
                     {errors.customerName && (
@@ -410,7 +423,7 @@ export function CartDrawer({
                   <div>
                     <label
                       htmlFor="checkout-phone"
-                      className="block text-xs font-bold text-[#43302E] mb-1"
+                      className="block text-xs font-bold text-[#642D29] mb-1"
                     >
                       Số điện thoại <span className="text-[#B42318]">*</span>
                     </label>
@@ -422,10 +435,10 @@ export function CartDrawer({
                       value={customerFields.customerPhone}
                       onChange={(e) => updateField('customerPhone', e.target.value)}
                       placeholder="VD: 0924627264"
-                      className={`w-full h-10 px-3 bg-white border rounded-[4px] text-sm text-[#43302E] placeholder:text-[#755E5B]/65 focus:outline-none price-num ${
+                      className={`w-full h-10 px-3 bg-white border rounded-[4px] text-sm text-[#642D29] placeholder:text-[#79544D]/65 focus:outline-none price-num ${
                         errors.customerPhone
                           ? 'border-[#B42318] focus:border-[#B42318]'
-                          : 'border-[#43302E]/25 focus:border-[#43302E]'
+                          : 'border-[#642D29]/25 focus:border-[#642D29]'
                       }`}
                     />
                     {errors.customerPhone && (
@@ -439,9 +452,9 @@ export function CartDrawer({
                 <div>
                   <label
                     htmlFor="checkout-social"
-                    className="block text-xs font-bold text-[#43302E] mb-1"
+                    className="block text-xs font-bold text-[#642D29] mb-1"
                   >
-                    Facebook / Zalo <span className="font-normal text-[#755E5B]">(không bắt buộc)</span>
+                    Facebook / Zalo <span className="font-normal text-[#79544D]">(không bắt buộc)</span>
                   </label>
                   <input
                     id="checkout-social"
@@ -449,16 +462,16 @@ export function CartDrawer({
                     value={customerFields.customerSocial}
                     onChange={(e) => updateField('customerSocial', e.target.value)}
                     placeholder="Link hoặc tên Facebook / Zalo để Emlee nhắn nhanh"
-                    className="w-full h-10 px-3 bg-white border border-[#43302E]/25 rounded-[4px] text-sm text-[#43302E] placeholder:text-[#755E5B]/65 focus:outline-none focus:border-[#43302E]"
+                    className="w-full h-10 px-3 bg-white border border-[#642D29]/25 rounded-[4px] text-sm text-[#642D29] placeholder:text-[#79544D]/65 focus:outline-none focus:border-[#642D29]"
                   />
                 </div>
 
                 <div>
                   <label
                     htmlFor="checkout-address"
-                    className="block text-xs font-bold text-[#43302E] mb-1"
+                    className="block text-xs font-bold text-[#642D29] mb-1"
                   >
-                    Địa chỉ nhận hàng <span className="font-normal text-[#755E5B]">(không bắt buộc)</span>
+                    Địa chỉ nhận hàng <span className="font-normal text-[#79544D]">(không bắt buộc)</span>
                   </label>
                   <input
                     id="checkout-address"
@@ -466,14 +479,14 @@ export function CartDrawer({
                     value={customerFields.shippingAddress}
                     onChange={(e) => updateField('shippingAddress', e.target.value)}
                     placeholder="Số nhà, đường, phường/xã, quận/huyện, tỉnh/thành"
-                    className="w-full h-10 px-3 bg-white border border-[#43302E]/25 rounded-[4px] text-sm text-[#43302E] placeholder:text-[#755E5B]/65 focus:outline-none focus:border-[#43302E]"
+                    className="w-full h-10 px-3 bg-white border border-[#642D29]/25 rounded-[4px] text-sm text-[#642D29] placeholder:text-[#79544D]/65 focus:outline-none focus:border-[#642D29]"
                   />
                 </div>
 
                 <div>
                   <label
                     htmlFor="cart-note"
-                    className="block text-xs font-bold text-[#43302E] mb-1"
+                    className="block text-xs font-bold text-[#642D29] mb-1"
                   >
                     Ghi chú
                   </label>
@@ -483,16 +496,16 @@ export function CartDrawer({
                     value={customerNote}
                     onChange={(e) => onNoteChange(e.target.value)}
                     placeholder="Ví dụ: Giao giờ hành chính, gói kỹ làm quà Tết..."
-                    className="w-full px-3 py-2 bg-white border border-[#43302E]/25 rounded-[4px] text-sm text-[#43302E] placeholder:text-[#755E5B]/65 focus:outline-none focus:border-[#43302E] resize-none"
+                    className="w-full px-3 py-2 bg-white border border-[#642D29]/25 rounded-[4px] text-sm text-[#642D29] placeholder:text-[#79544D]/65 focus:outline-none focus:border-[#642D29] resize-none"
                   />
                 </div>
               </form>
 
               {/* Expandable Draft Order Text Preview */}
               {showOrderPreview && (
-                <div className="bg-[#FFF1B5]/35 border border-[#43302E]/25 rounded-[4px] p-3">
+                <div className="bg-[#F8D8E2]/35 border border-[#642D29]/25 rounded-[4px] p-3">
                   <div className="flex items-center justify-between mb-1.5">
-                    <span className="text-xs font-bold text-[#43302E]">
+                    <span className="text-xs font-bold text-[#642D29]">
                       Nội dung đơn nháp (chưa gửi hệ thống)
                     </span>
                     <button
@@ -501,7 +514,7 @@ export function CartDrawer({
                         setShowOrderPreview(false);
                         setCopyFallbackNotice(false);
                       }}
-                      className="text-xs text-[#755E5B] hover:text-[#43302E]"
+                      className="text-xs text-[#79544D] hover:text-[#642D29]"
                     >
                       Ẩn
                     </button>
@@ -516,7 +529,7 @@ export function CartDrawer({
                     rows={7}
                     value={formattedDraftText}
                     onFocus={(e) => e.currentTarget.select()}
-                    className="w-full text-xs leading-relaxed text-[#43302E] bg-white border border-[#43302E]/15 p-2 rounded-[3px] focus:outline-none"
+                    className="w-full text-xs leading-relaxed text-[#642D29] bg-white border border-[#642D29]/15 p-2 rounded-[3px] focus:outline-none"
                   />
                 </div>
               )}
@@ -525,7 +538,7 @@ export function CartDrawer({
                 <button
                   type="button"
                   onClick={() => setShowOrderPreview((prev) => !prev)}
-                  className="text-[#43302E] font-medium underline underline-offset-2 hover:text-[#2E201F]"
+                  className="text-[#642D29] font-medium underline underline-offset-2 hover:text-[#48201E]"
                 >
                   {showOrderPreview ? 'Ẩn xem trước đơn nháp' : 'Xem trước nội dung copy đơn nháp'}
                 </button>
@@ -536,15 +549,15 @@ export function CartDrawer({
 
         {/* Pastel Blue Summary & Actions Panel */}
         {items.length > 0 && (
-          <div className="border-t border-[#4A2511]/20 bg-[#C6DAEC] px-5 py-4 space-y-3 shrink-0">
+          <div className="border-t border-[#902E25]/20 bg-[#B5D1EE] px-5 py-4 space-y-3 shrink-0">
             <div className="space-y-1">
               <div className="flex items-baseline justify-between gap-3">
-                <span className="text-sm font-bold text-[#4A2511]">Thiệt hại tạm tính</span>
-                <span className="text-xl font-extrabold text-[#4A2511] price-num bg-[#F6F0A3] px-2 py-0.5 rounded-[3px]">
+                <span className="text-sm font-bold text-[#902E25]">Thiệt hại tạm tính</span>
+                <span className="text-xl font-extrabold text-[#902E25] price-num bg-[#F5B6C4] px-2 py-0.5 rounded-[3px]">
                   {formatVnd(totalPriceVnd)}
                 </span>
               </div>
-              <p className="text-xs text-[#4A2511]/85">
+              <p className="text-xs text-[#902E25]/85">
                 Chưa tính phí đưa đồ ngon về tận nhà nha!
               </p>
               {(errors.customerName || errors.customerPhone) && (
@@ -554,20 +567,22 @@ export function CartDrawer({
               )}
             </div>
 
+            {submitError && <p role="alert" className="text-xs font-semibold text-[#B42318]">{submitError}</p>}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <button
                 type="submit"
+                disabled={submitting}
                 form="emlee-checkout-form"
-                className="h-11 px-4 bg-[#4A2511] text-[#FDF9F0] hover:bg-[#33180A] rounded-[4px] text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4A2511]"
+                className="h-11 px-4 bg-[#902E25] text-[#FAF3E7] hover:bg-[#57201E] rounded-[4px] text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#902E25]"
               >
                 <Send className="w-4 h-4 shrink-0" />
-                <span>Gửi đơn cho Emlee</span>
+                <span>{submitting ? 'Đang gửi đơn…' : 'Gửi đơn cho Emlee'}</span>
               </button>
 
               <button
                 type="button"
                 onClick={handleCopyDraft}
-                className="h-11 px-4 bg-[#FFFDF8] text-[#4A2511] border border-[#4A2511]/30 hover:border-[#4A2511] hover:bg-[#F6F0A3]/70 rounded-[4px] text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4A2511]"
+                className="h-11 px-4 bg-[#FFF8ED] text-[#902E25] border border-[#902E25]/30 hover:border-[#902E25] hover:bg-[#F5B6C4]/70 rounded-[4px] text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#902E25]"
               >
                 {copiedDraft ? (
                   <>
@@ -583,21 +598,8 @@ export function CartDrawer({
               </button>
             </div>
 
-            <p className="text-[11px] text-center text-[#43302E]/80 leading-snug">
-              Gửi qua{' '}
-              <a
-                href={settings.contact_facebook_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-bold text-[#43302E] underline underline-offset-2"
-              >
-                Facebook
-              </a>{' '}
-              hoặc Zalo{' '}
-              <strong className="font-bold text-[#43302E] price-num">
-                {settings.contact_phone}
-              </strong>{' '}
-              · Nút Copy tạo đơn nháp nếu chưa bấm Gửi đơn.
+            <p className="text-[11px] text-center text-[#642D29]/80 leading-snug">
+              Đơn được gửi khi bấm “Gửi đơn cho Emlee”. Bạn cũng có thể sao chép đơn nháp để lưu.
             </p>
           </div>
         )}

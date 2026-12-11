@@ -1,61 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { User } from 'firebase/auth';
 import type { CartItem } from '../types/catalog';
-import type {
-  CustomerCheckoutInfo,
-  OrderItemRow,
-  OrderRecord,
-  OrderStatus,
-  PaymentStatus,
-} from '../types/order';
-import { DEMO_ORDERS } from '../data/demoOrders';
-
-const ORDERS_STORAGE_KEY = 'emlee_order_demo_orders_v1';
-
-function generateOrderCode(existingIds: Set<string>): string {
-  const now = new Date();
-  const yy = String(now.getFullYear()).slice(-2);
-  const mm = String(now.getMonth() + 1).padStart(2, '0');
-  const dd = String(now.getDate()).padStart(2, '0');
-  for (let attempt = 0; attempt < 20; attempt += 1) {
-    const rand = String(Math.floor(100 + Math.random() * 900));
-    const candidate = `EML-${yy}${mm}${dd}-${rand}`;
-    if (!existingIds.has(candidate)) return candidate;
-  }
-  return `EML-${yy}${mm}${dd}-${String(Date.now()).slice(-4)}`;
-}
-
-function isValidOrderRecord(value: unknown): value is OrderRecord {
-  if (!value || typeof value !== 'object') return false;
-  const o = value as Record<string, unknown>;
-  return (
-    typeof o.order_id === 'string' &&
-    typeof o.created_at === 'string' &&
-    typeof o.customer_name === 'string' &&
-    typeof o.customer_phone === 'string' &&
-    typeof o.subtotal_vnd === 'number' &&
-    Number.isFinite(o.subtotal_vnd) &&
-    typeof o.total_vnd === 'number' &&
-    Number.isFinite(o.total_vnd) &&
-    Array.isArray(o.items)
-  );
-}
-
-function loadStoredOrders(): OrderRecord[] {
-  if (typeof window === 'undefined') return DEMO_ORDERS;
-  try {
-    const raw = window.localStorage.getItem(ORDERS_STORAGE_KEY);
-    if (!raw) {
-      window.localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(DEMO_ORDERS));
-      return DEMO_ORDERS;
-    }
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return DEMO_ORDERS;
-    const valid = parsed.filter(isValidOrderRecord);
-    return valid.length > 0 || parsed.length === 0 ? valid : DEMO_ORDERS;
-  } catch {
-    return DEMO_ORDERS;
-  }
-}
+import type { CustomerCheckoutInfo, OrderRecord, OrderStatus, PaymentStatus } from '../types/order';
 
 export interface OrderUpdatePatch {
   order_status?: OrderStatus;
@@ -64,115 +10,86 @@ export interface OrderUpdatePatch {
   admin_note?: string;
 }
 
-export function useOrders() {
-  const [orders, setOrders] = useState<OrderRecord[]>(loadStoredOrders);
+export async function submitOrder(items: CartItem[], customer: CustomerCheckoutInfo, requestId: string) {
+  const response = await fetch('/api/orders', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      requestId, customer,
+      items: items.map(({ productId, variantId, quantity, priceVnd }) => ({ productId, variantId, quantity, priceVnd })),
+    }),
+  });
+  const data = await response.json() as { error?: string; order?: OrderRecord };
+  if (!response.ok || !data.order) throw new Error(data.error ?? 'Chưa gửi được đơn. Vui lòng thử lại.');
+  return data.order;
+}
 
-  // Persist changes to localStorage
-  useEffect(() => {
+export function useOrders(admin: User) {
+  const [orders, setOrders] = useState<OrderRecord[]>([]);
+  const [trash, setTrash] = useState<{ order: OrderRecord; expiresAt: string }[]>([]);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+  const latest = useRef(0);
+
+  const reload = useCallback(async () => {
+    const sequence = ++latest.current;
     try {
-      window.localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(orders));
-    } catch {
-      // Ignore storage quota errors
-    }
-  }, [orders]);
-
-  // Keep synced across browser tabs if Admin & Storefront are open side-by-side
-  useEffect(() => {
-    const handleStorage = (e: StorageEvent) => {
-      if (e.key === ORDERS_STORAGE_KEY && e.newValue) {
-        try {
-          const parsed = JSON.parse(e.newValue);
-          if (Array.isArray(parsed)) {
-            setOrders(parsed.filter(isValidOrderRecord));
-          }
-        } catch {
-          // Ignore malformed event
-        }
+      const response = await fetch('/api/admin/orders', { headers: { Authorization: `Bearer ${await admin.getIdToken()}` } });
+      const data = await response.json() as { orders?: OrderRecord[]; trash?: typeof trash; error?: string };
+      if (!response.ok || !data.orders) throw new Error(data.error ?? 'Không tải được danh sách đơn.');
+      if (latest.current === sequence) {
+        setOrders(data.orders);
+        setTrash(data.trash ?? []);
+        setError('');
       }
+    } catch (error) {
+      if (latest.current === sequence) setError(error instanceof Error ? error.message : 'Không tải được danh sách đơn.');
+    } finally {
+      if (latest.current === sequence) setLoading(false);
+    }
+  }, [admin]);
+
+  useEffect(() => {
+    void reload();
+    const timer = window.setInterval(reload, 30000);
+    window.addEventListener('focus', reload);
+    return () => {
+      latest.current++;
+      window.clearInterval(timer);
+      window.removeEventListener('focus', reload);
     };
-    window.addEventListener('storage', handleStorage);
-    return () => window.removeEventListener('storage', handleStorage);
-  }, []);
+  }, [reload]);
 
-  const createOrder = useCallback(
-    (cartItems: CartItem[], customer: CustomerCheckoutInfo): OrderRecord => {
-      const nowIso = new Date().toISOString();
-      const existingIds = new Set(orders.map((o) => o.order_id));
-      const orderId = generateOrderCode(existingIds);
+  const updateOrder = useCallback(async (orderId: string, patch: OrderUpdatePatch) => {
+    try {
+      const response = await fetch('/api/admin/orders', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await admin.getIdToken()}` },
+        body: JSON.stringify({ orderId, patch }),
+      });
+      const data = await response.json() as { order?: OrderRecord; error?: string };
+      if (!response.ok || !data.order) throw new Error(data.error ?? 'Không lưu được cập nhật đơn.');
+      await reload();
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Không lưu được cập nhật đơn.');
+    }
+  }, [admin, reload]);
 
-      const orderItems: OrderItemRow[] = cartItems.map((item, idx) => ({
-        order_item_id: `${orderId}-I${idx + 1}`,
-        order_id: orderId,
-        product_id: item.productId,
-        variant_id: item.variantId,
-        product_name: item.productName,
-        brand: item.brand,
-        variant_name: item.variantName,
-        image_url: item.imageUrl,
-        unit_price_vnd: item.priceVnd,
-        quantity: item.quantity,
-        line_total_vnd: item.priceVnd * item.quantity,
-      }));
+  async function moveOrder(orderId: string, action: 'trash' | 'restore') {
+    try {
+      const response = await fetch('/api/admin/orders', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await admin.getIdToken()}` },
+        body: JSON.stringify({ orderId, action }),
+      });
+      const data = await response.json() as { ok?: boolean; error?: string };
+      if (!response.ok || !data.ok) throw new Error(data.error ?? 'Không chuyển được đơn hàng.');
+      await reload();
+      return true;
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Không chuyển được đơn hàng.');
+      return false;
+    }
+  }
 
-      const subtotalVnd = orderItems.reduce((sum, i) => sum + i.line_total_vnd, 0);
-      const totalQuantity = orderItems.reduce((sum, i) => sum + i.quantity, 0);
-
-      const newOrder: OrderRecord = {
-        order_id: orderId,
-        created_at: nowIso,
-        updated_at: nowIso,
-        customer_name: customer.customerName.trim(),
-        customer_phone: customer.customerPhone.trim(),
-        customer_social: customer.customerSocial.trim(),
-        shipping_address: customer.shippingAddress.trim(),
-        customer_note: customer.customerNote.trim(),
-        admin_note: '',
-        subtotal_vnd: subtotalVnd,
-        shipping_fee_vnd: 0,
-        total_vnd: subtotalVnd,
-        total_quantity: totalQuantity,
-        order_status: 'pending',
-        payment_status: 'unpaid',
-        is_demo: true,
-        sync_status: 'local_demo',
-        items: orderItems,
-      };
-
-      setOrders((prev) => [newOrder, ...prev]);
-      return newOrder;
-    },
-    [orders]
-  );
-
-  const updateOrder = useCallback((orderId: string, patch: OrderUpdatePatch) => {
-    setOrders((prev) =>
-      prev.map((order) => {
-        if (order.order_id !== orderId) return order;
-        const nextShipping =
-          typeof patch.shipping_fee_vnd === 'number' && !Number.isNaN(patch.shipping_fee_vnd)
-            ? Math.max(0, Math.round(patch.shipping_fee_vnd))
-            : order.shipping_fee_vnd;
-        return {
-          ...order,
-          order_status: patch.order_status ?? order.order_status,
-          payment_status: patch.payment_status ?? order.payment_status,
-          shipping_fee_vnd: nextShipping,
-          total_vnd: order.subtotal_vnd + nextShipping,
-          admin_note: patch.admin_note !== undefined ? patch.admin_note : order.admin_note,
-          updated_at: new Date().toISOString(),
-        };
-      })
-    );
-  }, []);
-
-  const resetDemoOrders = useCallback(() => {
-    setOrders(DEMO_ORDERS);
-  }, []);
-
-  return {
-    orders,
-    createOrder,
-    updateOrder,
-    resetDemoOrders,
-  };
+  return { orders, trash, error, loading, reload, updateOrder, moveOrder };
 }

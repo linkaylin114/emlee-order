@@ -1,6 +1,8 @@
+import { catalogFile } from './catalogFiles';
+import { readFileSync } from 'node:fs';
 import type { CatalogPayload, RawSheetTables } from '../src/types/catalog';
 import { hydrateCatalog } from '../src/data/demoCatalog';
-import { getActivePreviewSource } from './googleOAuth';
+import { CatalogLiveUnavailableError, getActivePreviewSource } from './googleOAuth';
 import {
   FIXED_PRODUCT_MASTER_SPREADSHEET_ID,
   LIVE_CATALOG_TABS,
@@ -48,9 +50,23 @@ export function primeLiveCatalogCache(
   return payload;
 }
 
+function readPublishedCatalog(): CatalogPayload | undefined {
+  try {
+    const file = readFileSync(catalogFile('.catalog-published/catalog.json'), 'utf8');
+    return JSON.parse(file) as CatalogPayload;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
+    throw error;
+  }
+}
+
 export async function getCatalog(forceRefresh = false): Promise<CatalogPayload> {
   const now = Date.now();
   const activeSource = getActivePreviewSource();
+  if (activeSource === 'demo') {
+    const published = readPublishedCatalog();
+    if (published) return published;
+  }
 
   if (
     !forceRefresh &&
@@ -61,7 +77,14 @@ export async function getCatalog(forceRefresh = false): Promise<CatalogPayload> 
     return catalogCache.payload;
   }
 
-  const raw = await loadRawCatalogTables();
+  const raw = await loadRawCatalogTables().catch((error: unknown) => {
+    if (error instanceof CatalogLiveUnavailableError) {
+      const published = readPublishedCatalog();
+      if (published) return published;
+    }
+    throw error;
+  });
+  if ('meta' in raw) return raw;
   const payload = hydrateCatalog(raw.tables, {
     source: raw.source,
     isDemoData: raw.isDemoData,

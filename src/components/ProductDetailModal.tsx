@@ -1,3 +1,4 @@
+import productDescriptions from '../data/productDescriptions.json';
 import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Minus, Plus, ShoppingBag, X } from 'lucide-react';
 import type { CatalogProduct, VariantRow } from '../types/catalog';
@@ -25,7 +26,7 @@ export function ProductDetailModal({
     if (!product) return;
     setSelectedVariantId(product.defaultVariant.variant_id);
     setQuantity(1);
-    setActiveImageIndex(0);
+    setActiveImageIndex(Math.max(0, product.images.findIndex((image) => image.image_id === product.defaultVariant.image_id)));
   }, [product]);
 
   useEffect(() => {
@@ -58,10 +59,7 @@ export function ProductDetailModal({
 
   const handleSelectVariant = (variant: VariantRow) => {
     setSelectedVariantId(variant.variant_id);
-    if (variant.image_id) {
-      const idx = images.findIndex((img) => img.image_id === variant.image_id);
-      if (idx >= 0) setActiveImageIndex(idx);
-    }
+    setActiveImageIndex(Math.max(0, images.findIndex((image) => image.image_id === variant.image_id)));
   };
 
   const handlePrevImage = () => {
@@ -96,9 +94,14 @@ export function ProductDetailModal({
     onClose();
   };
 
+  const reviewed = (productDescriptions as Record<string, { previous: string; detail: string }>)[product.product_id];
+  const description = reviewed && reviewed.previous === product.description
+    ? reviewed.detail
+    : product.description?.trim();
+
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#4A2511]/50 p-0 sm:p-6"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#902E25]/50 p-0 sm:p-6"
       role="dialog"
       aria-modal="true"
       aria-labelledby="pdp-title"
@@ -106,17 +109,17 @@ export function ProductDetailModal({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full sm:max-w-4xl max-h-[92dvh] bg-[#FDF9F0] border-t sm:border border-[#4A2511]/25 rounded-t-[8px] sm:rounded-[6px] overflow-hidden flex flex-col"
+        className="relative w-full sm:max-w-4xl max-h-[92dvh] bg-[#FAF3E7] border-t sm:border border-[#902E25]/25 rounded-t-[8px] sm:rounded-[6px] overflow-hidden flex flex-col"
       >
         {/* Top Blue & Cream Stripe Accent */}
-        <div className="h-3 w-full emlee-stripes-band shrink-0 border-b border-[#4A2511]/15" />
+        <div className="h-3 w-full emlee-stripes-band shrink-0 border-b border-[#902E25]/15" />
 
         {/* Close Button */}
         <button
           type="button"
           onClick={onClose}
           aria-label="Đóng chi tiết sản phẩm"
-          className="absolute top-5 right-4 z-20 inline-flex items-center justify-center w-10 h-10 bg-[#FFFDF8] text-[#4A2511] border border-[#4A2511]/25 hover:border-[#4A2511] hover:bg-[#F6F0A3]/60 rounded-[4px] transition-colors"
+          className="absolute top-5 right-4 z-20 inline-flex items-center justify-center w-10 h-10 bg-[#FFF8ED] text-[#902E25] border border-[#902E25]/25 hover:border-[#902E25] hover:bg-[#F5B6C4]/60 rounded-[4px] transition-colors"
         >
           <X className="w-5 h-5" />
         </button>
@@ -125,11 +128,11 @@ export function ProductDetailModal({
         <div className="overflow-y-auto flex-1">
           <div className="grid grid-cols-1 md:grid-cols-12">
             {/* Left: Swipeable Image Album */}
-            <div className="md:col-span-6 bg-[#FDF9F0] md:border-r border-b md:border-b-0 border-[#4A2511]/15 p-4 sm:p-6 flex flex-col">
+            <div className="md:col-span-6 bg-[#FAF3E7] md:border-r border-b md:border-b-0 border-[#902E25]/15 p-4 sm:p-6 flex flex-col">
               <div
                 onTouchStart={handleTouchStart}
                 onTouchEnd={handleTouchEnd}
-                className="relative aspect-square w-full bg-[#F7F2E8] border border-[#4A2511]/15 rounded-[4px] overflow-hidden select-none touch-pan-y"
+                className="relative aspect-square w-full bg-[#F5E7D7] border border-[#902E25]/15 rounded-[4px] overflow-hidden select-none touch-pan-y"
               >
                 <ProductImage
                   src={images[activeImageIndex]?.url}
@@ -144,7 +147,7 @@ export function ProductDetailModal({
                       type="button"
                       onClick={handlePrevImage}
                       aria-label="Ảnh trước"
-                      className="absolute left-2.5 top-1/2 -translate-y-1/2 w-9 h-9 bg-white/95 text-[#43302E] border border-[#43302E]/25 hover:border-[#43302E] rounded-[4px] inline-flex items-center justify-center transition-colors"
+                      className="absolute left-2.5 top-1/2 -translate-y-1/2 w-9 h-9 bg-white/95 text-[#642D29] border border-[#642D29]/25 hover:border-[#642D29] rounded-[4px] inline-flex items-center justify-center transition-colors"
                     >
                       <ChevronLeft className="w-4 h-4" />
                     </button>
@@ -152,11 +155,11 @@ export function ProductDetailModal({
                       type="button"
                       onClick={handleNextImage}
                       aria-label="Ảnh tiếp theo"
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 w-9 h-9 bg-white/95 text-[#43302E] border border-[#43302E]/25 hover:border-[#43302E] rounded-[4px] inline-flex items-center justify-center transition-colors"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 w-9 h-9 bg-white/95 text-[#642D29] border border-[#642D29]/25 hover:border-[#642D29] rounded-[4px] inline-flex items-center justify-center transition-colors"
                     >
                       <ChevronRight className="w-4 h-4" />
                     </button>
-                    <div className="absolute bottom-2.5 right-2.5 bg-[#FFF1B5] border border-[#43302E]/25 px-2 py-0.5 text-[11px] font-bold text-[#43302E] price-num rounded-[3px]">
+                    <div className="absolute bottom-2.5 right-2.5 bg-[#F8DCE4] border border-[#CE8295]/55 px-2 py-0.5 text-[11px] font-bold text-[#642D29] price-num rounded-[3px]">
                       {activeImageIndex + 1} / {totalImages}
                     </div>
                   </>
@@ -174,8 +177,8 @@ export function ProductDetailModal({
                       aria-label={`Xem ảnh ${idx + 1}`}
                       className={`w-14 h-14 shrink-0 border rounded-[4px] overflow-hidden transition-colors ${
                         idx === activeImageIndex
-                          ? 'border-[#43302E] ring-1 ring-[#43302E]'
-                          : 'border-[#43302E]/20 opacity-75 hover:opacity-100'
+                          ? 'border-[#642D29] ring-1 ring-[#642D29]'
+                          : 'border-[#642D29]/20 opacity-75 hover:opacity-100'
                       }`}
                     >
                       <ProductImage
@@ -189,17 +192,17 @@ export function ProductDetailModal({
               )}
 
               {totalImages > 1 && (
-                <p className="mt-2 text-[11px] text-[#755E5B] md:hidden">
+                <p className="mt-2 text-[11px] text-[#79544D] md:hidden">
                   Vuốt trái hoặc phải để xem thêm hình ảnh
                 </p>
               )}
             </div>
 
             {/* Right: Contiguous Purchase Module */}
-            <div className="md:col-span-6 p-5 sm:p-7 flex flex-col bg-[#FFFDF8]">
+            <div className="md:col-span-6 p-5 sm:p-7 flex flex-col bg-[#FCFAF4]">
               {/* Unboxed Metadata */}
-              <div className="text-xs text-[#7A5C4B] flex flex-wrap items-center gap-1.5 pr-10">
-                <span className="font-bold text-[#4A2511]">{product.brand}</span>
+              <div className="text-xs text-[#795149] flex flex-wrap items-center gap-1.5 pr-10">
+                <span className="font-bold text-[#493A35]">{product.brand}</span>
                 {product.category && (
                   <>
                     <span aria-hidden="true">·</span>
@@ -216,33 +219,33 @@ export function ProductDetailModal({
 
               <h2
                 id="pdp-title"
-                className="mt-2 text-xl sm:text-2xl font-extrabold tracking-[-0.02em] leading-snug text-[#4A2511] headline-balance"
+                className="mt-2 text-xl sm:text-2xl font-extrabold tracking-[-0.02em] leading-snug text-[#2D211E] headline-balance"
               >
                 {product.name}
               </h2>
 
               {/* Dynamic Variant Price (Clean Be Vietnam Pro tabular-nums) */}
               <div className="mt-3 flex items-baseline gap-2.5">
-                <span className="text-2xl font-extrabold text-[#4A2511] price-num highlight-butter">
+                <span className="text-2xl font-extrabold text-[#A6251C] price-num">
                   {formatVnd(selectedVariant.price_vnd)}
                 </span>
                 {selectedVariant.compare_at_price_vnd &&
                   selectedVariant.compare_at_price_vnd > selectedVariant.price_vnd && (
-                    <span className="text-sm text-[#7A5C4B] line-through price-num">
+                    <span className="text-sm text-[#795149] line-through price-num">
                       {formatVnd(selectedVariant.compare_at_price_vnd)}
                     </span>
                   )}
               </div>
 
               {selectedVariant.weight_or_pack && (
-                <p className="mt-1.5 text-xs text-[#755E5B]">
+                <p className="mt-1.5 text-xs text-[#79544D]">
                   Quy cách: {selectedVariant.weight_or_pack} · Mã: {selectedVariant.sku}
                 </p>
               )}
 
               {/* Variant Selector */}
               <div className="mt-5">
-                <span className="block text-xs font-bold text-[#43302E] mb-2">
+                <span className="block text-xs font-bold text-[#2D211E] mb-2">
                   Chọn phân loại / hương vị ({product.variants.length})
                 </span>
                 <div className="grid grid-cols-1 gap-2">
@@ -255,10 +258,10 @@ export function ProductDetailModal({
                         onClick={() => handleSelectVariant(variant)}
                         className={`w-full text-left px-3.5 py-2.5 border rounded-[4px] transition-colors flex items-center justify-between gap-3 ${
                           isSelected
-                            ? 'bg-[#43302E] text-white border-[#43302E]'
+                            ? 'bg-[#E1EBF7] text-[#2D211E] border-[#7DA9DC] ring-1 ring-[#7DA9DC]'
                             : variant.in_stock
-                              ? 'bg-white text-[#43302E] border-[#43302E]/20 hover:border-[#43302E] hover:bg-[#FFF1B5]/35'
-                              : 'bg-white text-[#755E5B] border-[#43302E]/15 opacity-70'
+                              ? 'bg-white text-[#2D211E] border-[#493A35]/20 hover:border-[#7DA9DC] hover:bg-[#E1EBF7]/45'
+                              : 'bg-white text-[#79544D] border-[#642D29]/15 opacity-70'
                         }`}
                       >
                         <div className="min-w-0">
@@ -268,7 +271,7 @@ export function ProductDetailModal({
                           {!variant.in_stock && (
                             <span
                               className={`text-[11px] ${
-                                isSelected ? 'text-[#FFF1B5]' : 'text-[#755E5B]'
+                                isSelected ? 'text-[#493A35]' : 'text-[#79544D]'
                               }`}
                             >
                               Tạm hết hàng đợt này
@@ -276,8 +279,8 @@ export function ProductDetailModal({
                           )}
                         </div>
                         <span
-                          className={`text-sm font-bold price-num shrink-0 ${
-                            isSelected ? 'text-[#FFF1B5]' : 'text-[#43302E]'
+                          className={`shrink-0 text-sm font-bold price-num ${
+                            isSelected ? 'text-[#A6251C]' : 'text-[#493A35]'
                           }`}
                         >
                           {formatVnd(variant.price_vnd)}
@@ -289,21 +292,21 @@ export function ProductDetailModal({
               </div>
 
               {/* Quantity Stepper + Add to Cart CTA */}
-              <div className="mt-5 pt-4 border-t border-[#43302E]/15 flex items-stretch gap-3">
+              <div className="mt-5 pt-4 border-t border-[#642D29]/15 flex items-stretch gap-3">
                 <div
                   aria-label="Chọn số lượng"
-                  className="inline-flex items-center bg-white border border-[#43302E]/30 rounded-[4px] shrink-0"
+                  className="inline-flex items-center bg-white border border-[#642D29]/30 rounded-[4px] shrink-0"
                 >
                   <button
                     type="button"
                     disabled={quantity <= 1}
                     onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                     aria-label="Giảm số lượng"
-                    className="w-11 h-12 inline-flex items-center justify-center text-[#43302E] hover:bg-[#FFF1B5]/50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                    className="w-11 h-12 inline-flex items-center justify-center text-[#642D29] hover:bg-[#F8D8E2]/50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                   >
                     <Minus className="w-4 h-4" />
                   </button>
-                  <span className="w-9 text-center text-sm font-bold text-[#43302E] price-num">
+                  <span className="w-9 text-center text-sm font-bold text-[#642D29] price-num">
                     {quantity}
                   </span>
                   <button
@@ -311,7 +314,7 @@ export function ProductDetailModal({
                     disabled={quantity >= 99}
                     onClick={() => setQuantity((q) => Math.min(99, q + 1))}
                     aria-label="Tăng số lượng"
-                    className="w-11 h-12 inline-flex items-center justify-center text-[#43302E] hover:bg-[#FFF1B5]/50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                    className="w-11 h-12 inline-flex items-center justify-center text-[#642D29] hover:bg-[#F8D8E2]/50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                   >
                     <Plus className="w-4 h-4" />
                   </button>
@@ -321,7 +324,7 @@ export function ProductDetailModal({
                   type="button"
                   onClick={handleAdd}
                   disabled={!selectedVariant.in_stock}
-                  className="flex-1 h-12 px-4 bg-[#4A2511] text-[#FDF9F0] hover:bg-[#33180A] disabled:bg-[#4A2511]/40 rounded-[4px] text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
+                  className="flex-1 h-12 px-4 bg-[#902E25] text-[#FAF3E7] hover:bg-[#57201E] disabled:bg-[#902E25]/40 rounded-[4px] text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
                 >
                   <ShoppingBag className="w-4 h-4 shrink-0" />
                   {selectedVariant.in_stock ? (
@@ -333,13 +336,13 @@ export function ProductDetailModal({
               </div>
 
               {/* Product Story & Specs */}
-              <div className="mt-6 pt-5 border-t border-[#4A2511]/15 space-y-3 text-sm text-[#4A2511]/85 leading-relaxed">
-                <p>{product.description}</p>
+              <div className="mt-6 pt-5 border-t border-[#902E25]/15 space-y-3 text-sm text-[#493A35] leading-relaxed">
+                {description && <p className="whitespace-pre-line">{description}</p>}
                 {product.shelf_life && (
                   <dl className="pt-2 text-xs">
-                    <div className="bg-[#C6DAEC]/35 border border-[#4A2511]/15 p-2.5 rounded-[4px]">
-                      <dt className="text-[#7A5C4B]">Hạn sử dụng</dt>
-                      <dd className="mt-0.5 font-semibold text-[#4A2511]">{product.shelf_life}</dd>
+                    <div className="bg-[#ECF1F8] border border-[#7DA9DC]/50 p-2.5 rounded-[4px]">
+                      <dt className="text-[#795149]">Hạn sử dụng</dt>
+                      <dd className="mt-0.5 font-semibold text-[#2D211E]">{product.shelf_life}</dd>
                     </div>
                   </dl>
                 )}
