@@ -1,3 +1,4 @@
+import { readPicksOrder, savePicksOrder } from './server/picksOrder';
 import { manageOnlineOrders, manageProcurement, submitOnlineOrder } from './server/onlineOrders';
 import { initializeSupabaseCatalog, saveCatalogChange } from './server/supabaseCatalogStorage';
 import { getSellingPriceSettings, saveSellingPriceSettings } from './server/sellingPriceSettings';
@@ -1493,20 +1494,31 @@ async function startServer() {
       return;
     }
 
-    if (action !== 'list' && action !== 'save') {
+    if (action !== 'list' && action !== 'save' && action !== 'save_picks_order') {
       res.status(400).json({ error: 'Thao tác không hợp lệ.' });
       return;
     }
 
     try {
       const catalog = await getCatalog(action === 'list').then((catalog) => categorizeStoreCatalog(catalog, getStoreCategories())).catch((error: unknown) => {
-        if (action === 'list' && error instanceof CatalogLiveUnavailableError) return undefined;
+        if (action !== 'save' && error instanceof CatalogLiveUnavailableError) return undefined;
         throw error;
       });
       const collections = editorCollections(catalog);
       const manual = listStandaloneProducts(collections);
+      if (action === 'save_picks_order') {
+        const picksOrder = await saveCatalogChange(() => {
+          const currentManual = listStandaloneProducts(collections);
+          const sourceProducts = catalog && (catalog.meta.source === 'google_sheets' || !currentManual.length)
+            ? listEditableProducts(catalog) : [];
+          return savePicksOrder(req.body.order, [...currentManual, ...sourceProducts]);
+        });
+        if (!picksOrder) res.status(409).json({ error: 'Danh sách Picks đã thay đổi. Hãy tải lại danh mục.' });
+        else res.json({ picksOrder });
+        return;
+      }
       if (!catalog) {
-        res.json({ source: 'manual', categories: getStoreCategories(), collections, pricing: getSellingPriceSettings(), products: manual });
+        res.json({ picksOrder: readPicksOrder(), source: 'manual', categories: getStoreCategories(), collections, pricing: getSellingPriceSettings(), products: manual });
         return;
       }
       if (action === 'save') {
@@ -1531,6 +1543,7 @@ async function startServer() {
         source: showSource ? catalog.meta.source : 'manual',
         categories: getStoreCategories(),
         pricing: getSellingPriceSettings(),
+        picksOrder: readPicksOrder(),
         collections,
         products: [...manual, ...(showSource ? listEditableProducts(catalog) : [])],
       });
@@ -1554,13 +1567,13 @@ async function startServer() {
         existingCollections.has(collection.collection_id) || assignedCollections.has(collection.collection_id)
       );
       published.products.sort((first, second) => first.sort_order - second.sort_order);
-      res.json(published);
+      res.json({ ...published, picksOrder: readPicksOrder() });
     } catch (error) {
       if (error instanceof CatalogLiveUnavailableError) {
         const fallback = getStandaloneFallback();
         if (fallback) {
           res.setHeader('Cache-Control', 'no-store, private');
-          res.json(fallback);
+          res.json({ ...fallback, picksOrder: readPicksOrder() });
           return;
         }
         console.error(`Live catalog unavailable (${error.code})`);

@@ -23,6 +23,8 @@
 
 - `Hoàn thành` — đã deploy và thử bộ lọc Emlee’s Picks trên admin production.
 
+- `Hoàn thành` — đã deploy sắp xếp Emlee’s Picks và xác minh thứ tự trên storefront.
+
 ## P0 — Critical
 
 ### P0-1. Tích hợp Google Gemini API (Free tier) cho dịch tự động sản phẩm trong Admin

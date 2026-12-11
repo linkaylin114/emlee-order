@@ -35,6 +35,8 @@
 
 ## Chưa phát hành
 
+- Cho phép kéo thả hoặc dùng mũi tên để sắp xếp Emlee’s Picks trong admin.
+
 
 
 

@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 const stateFiles = [
   '.catalog-standalone.json', '.catalog-overrides.json', '.catalog-categories.json',
-  '.catalog-price-settings.json', '.catalog-published/catalog.json',
+  '.catalog-picks-order.json', '.catalog-price-settings.json', '.catalog-published/catalog.json',
 ] as const;
 const mediaDirectories = { editor: '.catalog-editor-images', published: '.catalog-published/images' };
 const mediaPattern = /^[a-f0-9]{64}\.(jpg|jpeg|png|webp|gif|avif)$/i;

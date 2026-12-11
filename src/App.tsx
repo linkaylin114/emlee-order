@@ -1,3 +1,4 @@
+import { orderPicks } from './utils/picksOrder';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, RefreshCw, X } from 'lucide-react';
 import type { CatalogPayload, CatalogProduct, SortOption } from './types/catalog';
@@ -138,7 +139,8 @@ export default function App() {
     return [...preferred, ...extras].slice(0, 3);
   }, [catalog.products]);
 
-  const emleePicks = catalog.products.filter((product) => product.is_active && product.is_featured);
+  const emleePicks = orderPicks(catalog.products.filter((product) => product.is_active && product.is_featured),
+    catalog.picksOrder, (product) => product.product_id);
 
   const filteredProducts = useMemo(() => {
     const normalizedQuery = normalizeVietnamese(searchQuery);

@@ -1,6 +1,7 @@
+import { orderPicks } from '../../utils/picksOrder';
 import type { User } from 'firebase/auth';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { Eye, FolderPlus, Package, Plus, Search, Star, X } from 'lucide-react';
+import { ChevronDown, ChevronUp, GripVertical, Eye, FolderPlus, Package, Plus, Search, Star, X } from 'lucide-react';
 import { STORE_CATEGORIES } from '../../data/storeCategories';
 import { formatVnd, normalizeVietnamese } from '../../utils/format';
 import { ProductImage } from '../ProductImage';
@@ -14,6 +15,7 @@ import type { ProductSourceVariant } from './productSourceVariants';
 import type { CategoryRow, CollectionRow, EditableCatalogProduct, ManualProductUpdate } from '../../types/catalog';
 
 interface CatalogResponse {
+  picksOrder?: string[];
   source: 'demo' | 'google_sheets' | 'manual';
   products: EditableCatalogProduct[];
   categories: CategoryRow[];
@@ -75,6 +77,7 @@ export function AdminCatalog({ admin, tab, onShowProducts }: {
   const pricing = catalog?.pricing ?? SHEET_PRICE_SETTINGS;
   const [categoryFilter, setCategoryFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+  const [draggedPick, setDraggedPick] = useState<string>();
   const [onlyPicks, setOnlyPicks] = useState(false);
   const [onlyIncomplete, setOnlyIncomplete] = useState(false);
   const [busy, setBusy] = useState(true);
@@ -329,6 +332,31 @@ export function AdminCatalog({ admin, tab, onShowProducts }: {
       && (!onlyIncomplete || !categoryOf(item, categories) || !(update.images ?? product.images).length);
   });
 
+  const orderedPicks = orderPicks((catalog?.products ?? []).filter(({ product, update }) =>
+    update.is_featured ?? product.is_featured).sort((a, b) =>
+    (a.update.sort_order ?? a.product.sort_order) - (b.update.sort_order ?? b.product.sort_order)),
+    catalog?.picksOrder, ({ product }) => product.product_id);
+
+  async function movePick(id: string, target: number) {
+    const order = orderedPicks.map(({ product }) => product.product_id);
+    const from = order.indexOf(id);
+    if (busy || from < 0 || from === target || target < 0 || target >= order.length) return;
+    order.splice(from, 1);
+    order.splice(target, 0, id);
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      const data = await readProductSource({ action: 'save_picks_order', order });
+      setCatalog((current) => current && { ...current, picksOrder: data.picksOrder });
+      setNotice('Đã lưu thứ tự Emlee’s Picks.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Không lưu được thứ tự Emlee’s Picks.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const pageCount = Math.max(1, Math.ceil(results.length / pageSize));
   const page = Math.min(requestedPage, pageCount - 1);
   const pageResults = results.slice(page * pageSize, (page + 1) * pageSize);
@@ -420,6 +448,41 @@ export function AdminCatalog({ admin, tab, onShowProducts }: {
                 <input type="checkbox" checked={onlyIncomplete} onChange={(event) => { setOnlyIncomplete(event.target.checked); setRequestedPage(0); }} /> Thiếu ảnh hoặc danh mục
               </label>
             </div>
+            {onlyPicks && orderedPicks.length > 1 && (
+              <details className="mb-4 rounded-xl border border-[#e5d7c9] bg-white p-4">
+                <summary className="cursor-pointer font-semibold">Sắp xếp Emlee’s Picks</summary>
+                <p className="my-2 text-sm text-[#775b4b]">Kéo món đến vị trí muốn hiển thị trên web hoặc dùng mũi tên. Thứ tự được lưu sau mỗi lần di chuyển.</p>
+                <ol className="divide-y divide-[#e5d7c9]">
+                  {orderedPicks.map(({ product, update }, index) => {
+                    const id = product.product_id;
+                    const name = update.name ?? product.name;
+                    return (
+                      <li key={id} draggable={!busy} onDragStart={(event) => {
+                        event.dataTransfer.setData('text/plain', id);
+                        event.dataTransfer.effectAllowed = 'move';
+                        setDraggedPick(id);
+                      }} onDragEnd={() => setDraggedPick(undefined)} onDragOver={(event) => {
+                        if (!draggedPick || busy) return;
+                        event.preventDefault();
+                        event.dataTransfer.dropEffect = 'move';
+                      }} onDrop={(event) => {
+                        if (!draggedPick) return;
+                        event.preventDefault();
+                        setDraggedPick(undefined);
+                        void movePick(draggedPick, index);
+                      }} className={`flex items-center gap-2 py-2 text-sm ${draggedPick === id ? 'opacity-50' : ''}`}>
+                        <GripVertical size={16} className="shrink-0 cursor-grab" aria-hidden="true" />
+                        <span className="min-w-0 flex-1">{index + 1}. {name}{update.hidden ? ' · Đã ẩn' : ''}</span>
+                        <button type="button" className={pageButtonClass} aria-label={`Đưa ${name} lên`}
+                          disabled={busy || index === 0} onClick={() => void movePick(id, index - 1)}><ChevronUp size={16} /></button>
+                        <button type="button" className={pageButtonClass} aria-label={`Đưa ${name} xuống`}
+                          disabled={busy || index === orderedPicks.length - 1} onClick={() => void movePick(id, index + 1)}><ChevronDown size={16} /></button>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </details>
+            )}
             <div className="overflow-x-auto rounded-xl border border-[#e5d7c9] bg-white">
               <table className="w-full min-w-[720px] text-left text-sm">
                 <thead className="bg-[#eee1d5] text-xs uppercase tracking-wide text-[#63483a]">

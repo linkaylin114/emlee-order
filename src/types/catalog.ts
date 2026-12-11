@@ -131,6 +131,7 @@ export interface CatalogMeta {
 }
 
 export interface CatalogPayload {
+  picksOrder?: string[];
   meta: CatalogMeta;
   settings: SiteSettings;
   categories: CategoryRow[];

@@ -1,3 +1,4 @@
+import { readPicksOrder, savePicksOrder } from './server/picksOrder';
 import { manageOnlineOrders, manageProcurement, submitOnlineOrder } from './server/onlineOrders';
 import { Buffer } from 'node:buffer';
 import { categorizeStoreCatalog } from './src/data/storeCategories';
@@ -68,7 +69,7 @@ function storefrontCatalog() {
     ...result.products.flatMap((product) => product.collection_ids)]);
   result.collections = collections.filter((c) => visibleCollections.has(c.collection_id));
   result.products.sort((a, b) => a.sort_order - b.sort_order);
-  return result;
+  return { ...result, picksOrder: readPicksOrder() };
 }
 
 async function adminCatalog(request: Request) {
@@ -158,13 +159,20 @@ async function adminCatalog(request: Request) {
     if (!validated) return json({ error: 'Thông tin sản phẩm hoặc giá bán không hợp lệ.' }, 400);
     saveManualUpdate(catalog, entry.product.product_id, validated);
     await persistWorkerCatalogState(state);
-  } else if (action !== 'list') {
+  } else if (action !== 'list' && action !== 'save_picks_order') {
     return json({ error: 'Thao tác không hợp lệ.' }, 400);
   }
   const manual = listStandaloneProducts(collections);
   const showSource = catalog.meta.source === 'google_sheets' || !manual.length;
+  const products = [...manual, ...(showSource ? listEditableProducts(catalog) : [])];
+  if (action === 'save_picks_order') {
+    const picksOrder = savePicksOrder(body.order, products);
+    if (!picksOrder) return json({ error: 'Danh sách Picks đã thay đổi. Hãy tải lại danh mục.' }, 409);
+    await persistWorkerCatalogState(state);
+    return json({ picksOrder });
+  }
   return json({ source: showSource ? catalog.meta.source : 'manual', categories: getStoreCategories(),
-    pricing: getSellingPriceSettings(), collections, products: [...manual, ...(showSource ? listEditableProducts(catalog) : [])] });
+    pricing: getSellingPriceSettings(), collections, picksOrder: readPicksOrder(), products });
 }
 
 export default {

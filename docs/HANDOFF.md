@@ -17,6 +17,10 @@
 
 ## Nhật ký bàn giao
 
+### Sắp xếp Emlee’s Picks
+
+- Thứ tự được lưu trong snapshot danh mục. Đã kiểm tra lint, build, lưu/đọc và sắp xếp trong dữ liệu thử. Đã deploy Worker `08b12ae8-8e33-494c-bbe5-38771b8b1774`. Thử nút lên trong admin, xác minh món lên đầu ngoài web rồi trả lại thứ tự ban đầu. Chưa thử riêng thao tác kéo thả.
+
 ### Bộ lọc Emlee’s Picks
 
 - Bộ lọc áp dụng trước phân trang. Đã chạy lint, build và deploy Worker `5606a7b9-d8ae-4ecf-9a91-02d52d0dfb77`. Admin production trả 11 món đã chọn khi bật lọc và trở lại 20 món trang đầu khi tắt.
