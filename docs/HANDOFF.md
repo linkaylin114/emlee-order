@@ -17,6 +17,10 @@
 
 ## Nhật ký bàn giao
 
+### Emlee’s Picks
+
+- Tách khu vực gợi ý khỏi danh mục chung, dùng cờ `is_featured` sẵn có. Picks có một hàng vuốt ngang, danh mục chính có đếm trang. Đã chạy lint, build, deploy Worker `27610e56-e586-4425-887c-c532d79fd0a4` và xác minh bundle production cùng danh mục.
+
 ### 2026-12-11 — Gemini quá tải
 
 - Thử model dự phòng cho lỗi 502/503/504. Đã chạy lint, build và 24 kiểm tra offline. Đã deploy Worker version `ce9e0ea4-b412-4881-bb45-ac4976ad3744` và gọi Gemini mới trên admin với mẫu Drive và HTML, cả hai có mô tả nháp. Chuyển model khi 503 được kiểm tra mô phỏng.

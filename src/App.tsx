@@ -138,6 +138,8 @@ export default function App() {
     return [...preferred, ...extras].slice(0, 3);
   }, [catalog.products]);
 
+  const emleePicks = catalog.products.filter((product) => product.is_active && product.is_featured);
+
   const filteredProducts = useMemo(() => {
     const normalizedQuery = normalizeVietnamese(searchQuery);
 
@@ -241,6 +243,7 @@ export default function App() {
       <Header
         announcementText={catalog.settings.order_batch_note}
         cartCount={totalItems}
+        showPicks={emleePicks.length > 0}
         onOpenCart={() => setIsCartOpen(true)}
         onFocusSearch={handleFocusSearch}
       />
@@ -254,6 +257,19 @@ export default function App() {
           onExploreCatalog={handleScrollToCatalog}
           onOpenProduct={setSelectedProduct}
         />
+
+        {emleePicks.length > 0 && (
+          <section id="emlee-picks" aria-labelledby="emlee-picks-heading"
+            className="scroll-mt-20 border-b border-[#902E25]/15 bg-[#f9e6e8] py-9 sm:py-11">
+            <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+              <div id="emlee-picks-heading">
+                <ScrapbookHeading as="h2" size="xl" showAsterisk="right">Emlee’s Picks</ScrapbookHeading>
+              </div>
+              <p className="mt-2 text-sm text-[#795149]">Nếu chưa biết chọn gì, thử mấy món này nha!</p>
+              <ProductGrid products={emleePicks} rowsPerPage={1} onOpenDetail={setSelectedProduct} />
+            </div>
+          </section>
+        )}
 
         {/* Warm Cream Paper Product Catalog Section */}
         <section

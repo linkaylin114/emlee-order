@@ -17,6 +17,8 @@
 
 - `Hoàn thành` — đã deploy xử lý lỗi quá tải Gemini và thử Drive/HTML trên admin.
 
+- `Hoàn thành` — đã deploy Emlee’s Picks.
+
 ## P0 — Critical
 
 ### P0-1. Tích hợp Google Gemini API (Free tier) cho dịch tự động sản phẩm trong Admin

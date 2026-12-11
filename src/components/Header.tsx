@@ -4,6 +4,7 @@ import { Menu, Search, ShoppingBag, X } from 'lucide-react';
 interface HeaderProps {
   announcementText: string;
   cartCount: number;
+  showPicks: boolean;
   onOpenCart: () => void;
   onFocusSearch: () => void;
 }
@@ -17,9 +18,11 @@ const NAV_LINKS = [
 export function Header({
   announcementText,
   cartCount,
+  showPicks,
   onOpenCart,
   onFocusSearch,
 }: HeaderProps) {
+  const navLinks = showPicks ? [{ href: '#emlee-picks', label: 'Emlee’s Picks' }, ...NAV_LINKS] : NAV_LINKS;
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
@@ -63,7 +66,7 @@ export function Header({
             aria-label="Điều hướng chính"
             className="hidden md:flex items-center gap-7 text-sm font-medium text-[#902E25]"
           >
-            {NAV_LINKS.map((link) => (
+            {navLinks.map((link) => (
               <a
                 key={link.href}
                 href={link.href}
@@ -110,7 +113,7 @@ export function Header({
             className="md:hidden border-t border-[#902E25]/15 bg-[#FAF3E7] px-4 py-2"
           >
             <div className="flex flex-col divide-y divide-[#902E25]/10">
-              {NAV_LINKS.map((link) => (
+              {navLinks.map((link) => (
                 <a
                   key={link.href}
                   href={link.href}

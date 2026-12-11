@@ -314,7 +314,7 @@ export function ProductEditor({ item, categories, collections, priceSettings, de
         </fieldset>}
         <div className="flex flex-wrap gap-4 text-sm font-semibold">
           <label className="flex items-center gap-2"><input type="checkbox" name="visible" defaultChecked={!update?.hidden} /> Hiển thị bán trên web</label>
-          <label className="flex items-center gap-2"><input type="checkbox" name="featured" defaultChecked={update?.is_featured ?? product?.is_featured} /> Món ngon nổi bật</label>
+          <label className="flex items-center gap-2"><input type="checkbox" name="featured" defaultChecked={update?.is_featured ?? product?.is_featured} /> Đưa vào Emlee’s Picks</label>
         </div>
       </fieldset>
 
