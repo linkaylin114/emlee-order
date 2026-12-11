@@ -16,6 +16,14 @@
 
 ## Nhật ký bàn giao
 
+### 2026-12-11 — Section Emlee's Pick
+
+- **Agent:** Claude Code. **Branch:** `feature/emlee-picks` (từ `main` @ `f50f926`).
+- **Đã làm:** thêm `src/components/EmleePicks.tsx` và gắn vào `App.tsx` giữa hero và catalog. Món lấy từ cờ `is_featured` có sẵn (người dùng chọn cách admin tự chọn, không tab phụ). Đổi nhãn ô tick trong `ProductEditor.tsx`. Không đổi API, schema hay dữ liệu.
+- **Kiểm tra:** lint, build pass. Local (dữ liệu demo, 5 món): desktop 5 thẻ đều nhau và cuộn ngang được; mobile 375 px thẻ đều, trang không tràn ngang, bấm thẻ mở modal chi tiết.
+- **Chưa làm:** chưa deploy; production hiện có 11 món được tick, nên xem lại sau deploy. Chưa thử nút mũi tên bằng chuột thật.
+- **Bước tiếp theo:** người dùng xem PR, chọn lại các món muốn tick trong Admin, rồi quyết định deploy.
+
 ### 2026-12-11 — Hợp nhất nhánh `main` (P1-4)
 
 - **Agent:** Claude Code. **Branch:** `chore/unify-main`.

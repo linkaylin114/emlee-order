@@ -10,6 +10,7 @@ import { Header } from './components/Header';
 import { HeroBanner } from './components/HeroBanner';
 import { CatalogToolbar } from './components/CatalogToolbar';
 import { ProductGrid } from './components/ProductGrid';
+import { EmleePicks, selectEmleePicks } from './components/EmleePicks';
 import { ProductDetailModal } from './components/ProductDetailModal';
 import { CartDrawer } from './components/CartDrawer';
 import { OrderSuccessModal } from './components/OrderSuccessModal';
@@ -138,6 +139,8 @@ export default function App() {
     return [...preferred, ...extras].slice(0, 3);
   }, [catalog.products]);
 
+  const emleePicks = useMemo(() => selectEmleePicks(catalog.products), [catalog.products]);
+
   const filteredProducts = useMemo(() => {
     const normalizedQuery = normalizeVietnamese(searchQuery);
 
@@ -254,6 +257,9 @@ export default function App() {
           onExploreCatalog={handleScrollToCatalog}
           onOpenProduct={setSelectedProduct}
         />
+
+        {/* Emlee's Pick: shop-curated starter shelf (Admin "Emlee's Pick" checkbox) */}
+        <EmleePicks products={emleePicks} onOpenDetail={setSelectedProduct} />
 
         {/* Warm Cream Paper Product Catalog Section */}
         <section
