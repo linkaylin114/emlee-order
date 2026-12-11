@@ -17,6 +17,10 @@
 
 ## Nhật ký bàn giao
 
+### Chọn nhanh Emlee’s Picks
+
+- Đã deploy Worker `08d423f2-b12d-4fd5-ae9e-a4af1e2b9c5a`. Đã thử bật rồi tắt lại ô mai Baicaowei mix 5 vị trong admin production.
+
 ### Emlee’s Picks
 
 - Tách khu vực gợi ý khỏi danh mục chung, dùng cờ `is_featured` sẵn có. Picks có một hàng vuốt ngang, danh mục chính có đếm trang. Đã chạy lint, build, deploy Worker `27610e56-e586-4425-887c-c532d79fd0a4` và xác minh bundle production cùng danh mục.

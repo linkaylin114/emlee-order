@@ -9,7 +9,7 @@ import { driveFolderId, inspectPublicDriveFolder, readPublicDriveProductHtml } f
 import { applyManualUpdates, listEditableProducts, saveManualUpdate, validateManualUpdate } from './server/manualCatalog';
 import { translateCatalogFields } from './server/productTranslation';
 import { getSellingPriceSettings, saveSellingPriceSettings } from './server/sellingPriceSettings';
-import { attachStandaloneCatalog, listStandaloneProducts, readStandaloneImage, saveStandaloneProduct } from './server/standaloneCatalog';
+import { attachStandaloneCatalog, listStandaloneProducts, readStandaloneImage, saveProductFeatured, saveStandaloneProduct } from './server/standaloneCatalog';
 import { getStoreCategories, saveStoreCategory } from './server/storeCategoryService';
 import { persistWorkerCatalogState, readWorkerCatalogState, workerCatalogImage } from './server/supabaseCatalogStorage';
 
@@ -134,6 +134,14 @@ async function adminCatalog(request: Request) {
     if (!saveStoreCategory(categoryId, update)) return json({ error: 'Danh mục không hợp lệ hoặc bị trùng.' }, 400);
     await persistWorkerCatalogState(state);
     return json({ categories: getStoreCategories() });
+  }
+  if (action === 'set_featured') {
+    if (typeof productId !== 'string' || typeof body.featured !== 'boolean') {
+      return json({ error: 'Thông tin Emlee’s Picks không hợp lệ.' }, 400);
+    }
+    if (!saveProductFeatured(catalog, productId, body.featured)) return json({ error: 'Không tìm thấy sản phẩm.' }, 404);
+    await persistWorkerCatalogState(state);
+    return json({ featured: body.featured });
   }
   if (action === 'create' || action === 'save_manual') {
     if (action === 'save_manual' && typeof productId !== 'string') return json({ error: 'Thiếu ID sản phẩm.' }, 400);

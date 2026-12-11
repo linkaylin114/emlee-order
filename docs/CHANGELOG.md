@@ -25,6 +25,10 @@
 - Thêm Emlee’s Picks trước danh mục chính, dùng các món được đánh dấu thủ công trong admin.
 - Picks hiển thị một hàng vuốt ngang. Danh mục chính có mũi tên và số trang.
 
+## 2026-12-11 — Chọn nhanh Emlee’s Picks
+
+- Bật hoặc tắt Picks trên từng dòng trong danh sách sản phẩm admin.
+
 ## Chưa phát hành
 
 

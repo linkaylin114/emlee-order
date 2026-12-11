@@ -62,7 +62,7 @@ import {
   verifySetupToken,
   verifyStrictSameOrigin,
 } from './server/googleOAuth';
-import { attachStandaloneCatalog, getStandaloneFallback, listStandaloneProducts, readStandaloneImage, saveStandaloneProduct } from './server/standaloneCatalog';
+import { attachStandaloneCatalog, getStandaloneFallback, listStandaloneProducts, readStandaloneImage, saveProductFeatured, saveStandaloneProduct } from './server/standaloneCatalog';
 import { applyManualUpdates, listEditableProducts, saveManualUpdate, validateManualUpdate } from './server/manualCatalog';
 import {
   FIXED_PRODUCT_MASTER_SPREADSHEET_ID,
@@ -1451,6 +1451,24 @@ async function startServer() {
         res.json({ categories: getStoreCategories() });
       } catch {
         res.status(503).json({ error: 'Không thể lưu danh mục trên server.' });
+      }
+      return;
+    }
+    if (action === 'set_featured') {
+      const featured = req.body.featured;
+      if (typeof productId !== 'string' || typeof featured !== 'boolean') {
+        res.status(400).json({ error: 'Thông tin Emlee’s Picks không hợp lệ.' });
+        return;
+      }
+      try {
+        const catalog = await getCatalog().catch(() => undefined);
+        if (!await saveCatalogChange(() => saveProductFeatured(catalog, productId, featured))) {
+          res.status(404).json({ error: 'Không tìm thấy sản phẩm.' });
+          return;
+        }
+        res.json({ featured });
+      } catch {
+        res.status(503).json({ error: 'Không thể lưu Emlee’s Picks trên server.' });
       }
       return;
     }

@@ -1,5 +1,5 @@
 import { parseImage } from './catalogEditorMedia';
-import { applyProductUpdate, validateManualUpdate } from './manualCatalog';
+import { applyProductUpdate, listEditableProducts, saveManualUpdate, validateManualUpdate } from './manualCatalog';
 import { getStoreCategories } from './storeCategoryService';
 import { randomUUID } from 'node:crypto';
 import { readFileSync, renameSync, writeFileSync } from 'node:fs';
@@ -107,6 +107,26 @@ export function readStandaloneImage(id: string) {
   return readProducts().find((record) => record.id === id && !record.hidden)?.image;
 }
 
+function writeProducts(records: StandaloneProduct[]) {
+  writeFileSync(`${storePath}.tmp`, JSON.stringify(records), { mode: 0o600 });
+  renameSync(`${storePath}.tmp`, storePath);
+}
+
+export function saveProductFeatured(catalog: CatalogPayload | undefined, id: string, featured: boolean): boolean {
+  const records = readProducts();
+  const manual = records.find((record) => record.id === id);
+  if (manual) {
+    manual.update = { ...manual.update, is_featured: featured };
+    writeProducts(records);
+    return true;
+  }
+  if (!catalog) return false;
+  const entry = listEditableProducts(catalog).find(({ product }) => product.product_id === id);
+  if (!entry) return false;
+  saveManualUpdate(catalog, id, { ...entry.update, is_featured: featured });
+  return true;
+}
+
 export function saveStandaloneProduct(id: string | undefined, input: unknown, collections: CollectionRow[] = getDemoCatalogPayload().collections): string | null {
   if (!input || typeof input !== 'object') return null;
   const { name, brand, short_description, price, hidden, imageData, removeImage, category_id, details } = input as Record<string, unknown>;
@@ -149,7 +169,6 @@ export function saveStandaloneProduct(id: string | undefined, input: unknown, co
   const next = existing
     ? records.map((item) => item.id === record.id ? record : item)
     : [record, ...records];
-  writeFileSync(`${storePath}.tmp`, JSON.stringify(next), { mode: 0o600 });
-  renameSync(`${storePath}.tmp`, storePath);
+  writeProducts(next);
   return record.id;
 }

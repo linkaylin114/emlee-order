@@ -1,6 +1,6 @@
 import type { User } from 'firebase/auth';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { Eye, FolderPlus, Package, Plus, Search, X } from 'lucide-react';
+import { Eye, FolderPlus, Package, Plus, Search, Star, X } from 'lucide-react';
 import { STORE_CATEGORIES } from '../../data/storeCategories';
 import { formatVnd, normalizeVietnamese } from '../../utils/format';
 import { ProductImage } from '../ProductImage';
@@ -124,6 +124,27 @@ export function AdminCatalog({ admin, tab, onShowProducts }: {
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không thể kết nối với server.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function setFeatured(id: string, featured: boolean) {
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      const data = await readProductSource({ action: 'set_featured', productId: id, featured });
+      if (data.featured !== featured) throw new Error('Không xác nhận được thay đổi Emlee’s Picks.');
+      setCatalog((current) => current && {
+        ...current,
+        products: current.products.map((item) => item.product.product_id === id
+          ? { ...item, product: { ...item.product, is_featured: featured }, update: { ...item.update, is_featured: featured } }
+          : item),
+      });
+      setNotice(featured ? 'Đã đưa món vào Emlee’s Picks.' : 'Đã bỏ món khỏi Emlee’s Picks.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Không lưu được Emlee’s Picks.');
     } finally {
       setBusy(false);
     }
@@ -405,6 +426,7 @@ export function AdminCatalog({ admin, tab, onShowProducts }: {
                   {pageResults.map((item) => {
                     const { product, update } = item;
                     const name = update.name ?? product.name;
+                    const featured = update.is_featured ?? product.is_featured;
                     const variants = update.variants ?? product.variants;
                     const images = update.images ?? product.images;
                     const [min, max] = variants.reduce(
@@ -436,6 +458,12 @@ export function AdminCatalog({ admin, tab, onShowProducts }: {
                         </td>
                         <td className="px-4 py-3">
                           <div className="flex items-center gap-2">
+                            <button type="button" aria-label={`Emlee’s Picks · ${name}`} aria-pressed={featured} disabled={busy}
+                              title={featured ? 'Bỏ khỏi Emlee’s Picks' : 'Đưa vào Emlee’s Picks'}
+                              className={`inline-flex items-center gap-1 whitespace-nowrap rounded-lg border px-2 py-2 text-xs font-semibold disabled:opacity-60 ${featured ? 'border-[#c98b96] bg-[#f5d5dc]' : 'border-[#dfcbbd] bg-white'}`}
+                              onClick={() => void setFeatured(product.product_id, !featured)}>
+                              <Star size={15} fill={featured ? 'currentColor' : 'none'} aria-hidden="true" /> Picks
+                            </button>
                             <button type="button" aria-label={`Xem ${name}`} disabled={busy}
                               className="rounded-lg border border-[#dfcbbd] p-2"
                               onClick={() => { setProductId(product.product_id); setPreviewing(true); setNotice(''); setError(''); }}>
