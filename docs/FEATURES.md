@@ -40,6 +40,13 @@
 - Banner Tết, 4 bước order, thông tin liên hệ/chính sách. **File:** `HeroBanner.tsx`, `Footer.tsx`, `ScrapbookMotifs.tsx`, `src/index.css`. Nội dung ở `src/data/demoCatalog.ts`.
 - **Lưu ý:** `CollectionsStrip` có ở `main` nhưng **đã bị xóa** ở nhánh này.
 
+### A7. Emlee's Pick (gợi ý đầu trang) — 🔶
+- **Mục đích:** Khách mới vào không bị rối; xem ngay vài món dễ chọn do shop đề xuất.
+- **Luồng:** Dải ngang giữa hero và catalog, hiện tối đa 12 món có `is_featured = true`, món còn hàng xếp trước rồi theo `sort_order`. Mobile vuốt ngang; từ `sm` có nút mũi tên. Bấm thẻ mở modal chi tiết như lưới chính. Không có món nào được chọn thì section ẩn.
+- **Chọn món:** Admin → Sản phẩm → sửa món → tick **"Emlee's Pick (gợi ý đầu trang chủ)"** (chính là ô "Món ngon nổi bật" trước đây, không đổi dữ liệu).
+- **File:** `src/components/EmleePicks.tsx`, `src/App.tsx`, `src/components/admin/ProductEditor.tsx` (nhãn ô tick).
+- **Kiểm chứng (2026-12-11):** lint, build; chạy local với dữ liệu demo, xem desktop và mobile 375 px, mở modal chi tiết từ thẻ. Chưa deploy, chưa xem với dữ liệu production.
+
 ## B. Phía Admin (`/admin`)
 
 ### B1. Đăng nhập Google — ✅
