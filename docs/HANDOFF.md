@@ -17,6 +17,10 @@
 
 ## Nhật ký bàn giao
 
+### Bộ lọc Emlee’s Picks
+
+- Bộ lọc áp dụng trước phân trang. Đã chạy lint, build và deploy Worker `5606a7b9-d8ae-4ecf-9a91-02d52d0dfb77`. Admin production trả 11 món đã chọn khi bật lọc và trở lại 20 món trang đầu khi tắt.
+
 ### Chọn nhanh Emlee’s Picks
 
 - Đã deploy Worker `08d423f2-b12d-4fd5-ae9e-a4af1e2b9c5a`. Đã thử bật rồi tắt lại ô mai Baicaowei mix 5 vị trong admin production.

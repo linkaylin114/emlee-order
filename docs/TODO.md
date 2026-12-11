@@ -21,6 +21,8 @@
 
 - `Hoàn thành` — nút Picks trên danh sách sản phẩm đã deploy và kiểm tra bật/tắt trên admin.
 
+- `Hoàn thành` — đã deploy và thử bộ lọc Emlee’s Picks trên admin production.
+
 ## P0 — Critical
 
 ### P0-1. Tích hợp Google Gemini API (Free tier) cho dịch tự động sản phẩm trong Admin

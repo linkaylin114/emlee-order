@@ -29,7 +29,12 @@
 
 - Bật hoặc tắt Picks trên từng dòng trong danh sách sản phẩm admin.
 
+## Bộ lọc Emlee’s Picks
+
+- Thêm bộ lọc Chỉ xem Emlee’s Picks trên danh sách sản phẩm admin.
+
 ## Chưa phát hành
+
 
 
 

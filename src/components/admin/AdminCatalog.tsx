@@ -75,6 +75,7 @@ export function AdminCatalog({ admin, tab, onShowProducts }: {
   const pricing = catalog?.pricing ?? SHEET_PRICE_SETTINGS;
   const [categoryFilter, setCategoryFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+  const [onlyPicks, setOnlyPicks] = useState(false);
   const [onlyIncomplete, setOnlyIncomplete] = useState(false);
   const [busy, setBusy] = useState(true);
   const [notice, setNotice] = useState('');
@@ -324,6 +325,7 @@ export function AdminCatalog({ admin, tab, onShowProducts }: {
     return searchable.includes(normalizedQuery)
       && (!categoryFilter || (categoryOf(item, categories)?.category_id ?? 'none') === categoryFilter)
       && (!statusFilter || Boolean(update.hidden) === (statusFilter === 'hidden'))
+      && (!onlyPicks || (update.is_featured ?? product.is_featured))
       && (!onlyIncomplete || !categoryOf(item, categories) || !(update.images ?? product.images).length);
   });
 
@@ -385,7 +387,7 @@ export function AdminCatalog({ admin, tab, onShowProducts }: {
                   <button type="button" className="rounded-lg border border-[#dfcbbd] bg-white px-3 py-2 text-xs font-semibold"
                     onClick={() => { setEditingCategory(category); setNotice(''); setError(''); }}>Chỉnh sửa</button>
                   <button type="button" className="rounded-lg border border-[#dfcbbd] bg-white px-3 py-2 text-xs font-semibold"
-                    onClick={() => { setCategoryFilter(category.category_id); setQuery(''); setStatusFilter(''); setOnlyIncomplete(false); onShowProducts(); }}>Xem sản phẩm</button>
+                    onClick={() => { setCategoryFilter(category.category_id); setQuery(''); setStatusFilter(''); setOnlyPicks(false); setOnlyIncomplete(false); setRequestedPage(0); onShowProducts(); }}>Xem sản phẩm</button>
                   <button type="button" className="rounded-lg bg-[#7b3d28] px-3 py-2 text-xs font-semibold text-white"
                     onClick={() => { closeEditor(); setDefaultCategory(category.category_id); setCreating(true); setNotice(''); }}>Thêm sản phẩm</button>
                 </div>
@@ -411,6 +413,9 @@ export function AdminCatalog({ admin, tab, onShowProducts }: {
                 <option value="visible">Đang hiển thị</option>
                 <option value="hidden">Đã ẩn</option>
               </select>
+              <label className="flex items-center gap-2 whitespace-nowrap px-1 text-sm font-medium">
+                <input type="checkbox" checked={onlyPicks} onChange={(event) => { setOnlyPicks(event.target.checked); setRequestedPage(0); }} /> Chỉ xem Emlee’s Picks
+              </label>
               <label className="flex items-center gap-2 whitespace-nowrap px-1 text-sm font-medium">
                 <input type="checkbox" checked={onlyIncomplete} onChange={(event) => { setOnlyIncomplete(event.target.checked); setRequestedPage(0); }} /> Thiếu ảnh hoặc danh mục
               </label>
