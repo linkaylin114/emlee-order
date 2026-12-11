@@ -17,6 +17,10 @@
 
 ## Nhật ký bàn giao
 
+### Ảnh hero theo Emlee’s Picks
+
+- Hero dùng ba món đầu theo thứ tự Picks. Dải vàng có chữ lớn hơn, đứng yên và hai sticker ở hai đầu trên màn hình rộng. Đã kiểm tra lint, build và xác minh JS/CSS của Worker `c6761a57-113c-4ba0-99c7-948c072d01e9`.
+
 ### Sắp xếp Emlee’s Picks
 
 - Thứ tự được lưu trong snapshot danh mục. Đã kiểm tra lint, build, lưu/đọc và sắp xếp trong dữ liệu thử. Đã deploy Worker `08b12ae8-8e33-494c-bbe5-38771b8b1774`. Thử nút lên trong admin, xác minh món lên đầu ngoài web rồi trả lại thứ tự ban đầu. Chưa thử riêng thao tác kéo thả.

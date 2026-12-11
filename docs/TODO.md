@@ -25,6 +25,8 @@
 
 - `Hoàn thành` — đã deploy sắp xếp Emlee’s Picks và xác minh thứ tự trên storefront.
 
+- `Hoàn thành` — đã deploy ảnh hero theo Emlee’s Picks và dải vàng mới.
+
 ## P0 — Critical
 
 ### P0-1. Tích hợp Google Gemini API (Free tier) cho dịch tự động sản phẩm trong Admin

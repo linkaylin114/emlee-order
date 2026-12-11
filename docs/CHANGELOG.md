@@ -33,7 +33,13 @@
 
 - Thêm bộ lọc Chỉ xem Emlee’s Picks trên danh sách sản phẩm admin.
 
+## Hero và dải vàng
+
+- Hero hiển thị tối đa ba món đầu theo thứ tự Emlee’s Picks.
+- Dải vàng có chữ lớn hơn và hai sticker ở hai đầu trên màn hình rộng.
+
 ## Chưa phát hành
+
 
 - Cho phép kéo thả hoặc dùng mũi tên để sắp xếp Emlee’s Picks trong admin.
 

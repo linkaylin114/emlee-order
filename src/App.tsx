@@ -127,18 +127,6 @@ export default function App() {
     return Array.from(unique).sort((a, b) => a.localeCompare(b, 'vi'));
   }, [catalog.products]);
 
-  const heroCollageProducts = useMemo(() => {
-    const preferredIds = ['prod_01', 'prod_02', 'prod_04'];
-    const preferred = preferredIds
-      .map((id) => catalog.products.find((p) => p.product_id === id))
-      .filter((p): p is CatalogProduct => Boolean(p));
-
-    if (preferred.length >= 3) return preferred;
-    const seen = new Set(preferred.map((p) => p.product_id));
-    const extras = catalog.products.filter((p) => !seen.has(p.product_id));
-    return [...preferred, ...extras].slice(0, 3);
-  }, [catalog.products]);
-
   const emleePicks = orderPicks(catalog.products.filter((product) => product.is_active && product.is_featured),
     catalog.picksOrder, (product) => product.product_id);
 
@@ -255,7 +243,7 @@ export default function App() {
         {/* Centered Scrapbook Cover Hero with Candy Stickers & Pinned Mini Stamps */}
         <HeroBanner
           settings={catalog.settings}
-          collageProducts={heroCollageProducts}
+          collageProducts={emleePicks.slice(0, 3)}
           onExploreCatalog={handleScrollToCatalog}
           onOpenProduct={setSelectedProduct}
         />
