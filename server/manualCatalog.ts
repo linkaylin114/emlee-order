@@ -1,3 +1,4 @@
+import { productCategoryIds } from '../src/utils/productCategories';
 import { readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { catalogFilePath } from './catalogFiles';
 import { getStoreCategories } from './storeCategoryService';
@@ -36,12 +37,15 @@ export function applyProductUpdate(product: CatalogProduct, update: ManualProduc
     in_stock: update.stock?.[variant.variant_id] ?? variant.in_stock,
   }));
   const prices = variants.map((variant) => variant.price_vnd);
+  const categoryIds = productCategoryIds(product, update);
   const collectionIds = update.collection_ids ?? product.collection_ids;
 
   return {
     ...product,
-    category_id: update.category_id ?? product.category_id,
-    category: update.category_id === undefined ? product.category : getStoreCategories().find((category) => category.category_id === update.category_id),
+    category_id: categoryIds[0] ?? '',
+    category_ids: categoryIds,
+    category: update.category_ids === undefined && update.category_id === undefined
+      ? product.category : getStoreCategories().find((category) => category.category_id === categoryIds[0]),
     name: update.name ?? product.name,
     brand: update.brand ?? product.brand,
     short_description: update.short_description ?? product.short_description,
@@ -127,7 +131,14 @@ export function validateManualUpdate(product: CatalogProduct, input: unknown, co
     update[key] = value.trim();
   }
 
-  if (raw.category_id !== undefined) {
+  if (raw.category_ids !== undefined) {
+    const known = new Set(getStoreCategories().map((category) => category.category_id));
+    if (!Array.isArray(raw.category_ids) || raw.category_ids.length > known.size ||
+      !raw.category_ids.every((id) => typeof id === 'string' && known.has(id)) ||
+      new Set(raw.category_ids).size !== raw.category_ids.length) return null;
+    update.category_ids = raw.category_ids;
+    update.category_id = raw.category_ids[0] ?? '';
+  } else if (raw.category_id !== undefined) {
     if (typeof raw.category_id !== 'string' || (raw.category_id && !getStoreCategories().some((category) => category.category_id === raw.category_id))) return null;
     update.category_id = raw.category_id;
   }

@@ -1,3 +1,4 @@
+import { productCategoryIds } from '../../utils/productCategories';
 import { orderPicks } from '../../utils/picksOrder';
 import type { User } from 'firebase/auth';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
@@ -57,8 +58,9 @@ function CatalogDialog({ title, busy, onClose, children, wide }: {
   );
 }
 
-function categoryOf({ product, update }: EditableCatalogProduct, categories: CategoryRow[]) {
-  return categories.find((category) => category.category_id === (update.category_id ?? product.category_id));
+function categoriesOf({ product, update }: EditableCatalogProduct, categories: CategoryRow[]) {
+  const ids = productCategoryIds(product, update);
+  return categories.filter((category) => ids.includes(category.category_id));
 }
 
 export function AdminCatalog({ admin, tab, onShowProducts }: {
@@ -325,11 +327,12 @@ export function AdminCatalog({ admin, tab, onShowProducts }: {
     const { product, update } = item;
     const searchable = normalizeVietnamese([update.name ?? product.name, update.brand ?? product.brand, product.product_id, product.slug,
       ...(update.variants ?? product.variants).map((variant) => variant.sku)].join(' '));
+    const assigned = categoriesOf(item, categories);
     return searchable.includes(normalizedQuery)
-      && (!categoryFilter || (categoryOf(item, categories)?.category_id ?? 'none') === categoryFilter)
+      && (!categoryFilter || (categoryFilter === 'none' ? !assigned.length : assigned.some((category) => category.category_id === categoryFilter)))
       && (!statusFilter || Boolean(update.hidden) === (statusFilter === 'hidden'))
       && (!onlyPicks || (update.is_featured ?? product.is_featured))
-      && (!onlyIncomplete || !categoryOf(item, categories) || !(update.images ?? product.images).length);
+      && (!onlyIncomplete || !assigned.length || !(update.images ?? product.images).length);
   });
 
   const orderedPicks = orderPicks((catalog?.products ?? []).filter(({ product, update }) =>
@@ -409,7 +412,7 @@ export function AdminCatalog({ admin, tab, onShowProducts }: {
             {categories.map((category) => (
               <section key={category.category_id} className="rounded-xl border border-[#e5d7c9] bg-[#fffdf9] p-4">
                 <h2 className="font-bold">{category.name}</h2>
-                <p className="mt-1 text-sm text-[#715648]">{catalog.products.filter((item) => categoryOf(item, categories)?.category_id === category.category_id).length} sản phẩm</p>
+                <p className="mt-1 text-sm text-[#715648]">{catalog.products.filter((item) => categoriesOf(item, categories).some((assigned) => assigned.category_id === category.category_id)).length} sản phẩm</p>
                 {category.description && <p className="mt-2 text-sm">{category.description}</p>}
                 <div className="mt-4 flex flex-wrap gap-2">
                   <button type="button" className="rounded-lg border border-[#dfcbbd] bg-white px-3 py-2 text-xs font-semibold"
@@ -517,7 +520,7 @@ export function AdminCatalog({ admin, tab, onShowProducts }: {
                             </div>
                           </div>
                         </td>
-                        <td className="px-4 py-3">{categoryOf(item, categories)?.name ?? 'Chưa phân loại'}</td>
+                        <td className="px-4 py-3">{categoriesOf(item, categories).map((category) => category.name).join(', ') || 'Chưa phân loại'}</td>
                         <td className="whitespace-nowrap px-4 py-3 font-semibold">{min !== max ? 'Từ ' : ''}{formatVnd(min)}<div className="text-xs font-normal text-[#775b4b]">{variants.length} phân loại</div></td>
                         <td className="whitespace-nowrap px-4 py-3">
                           <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${update.hidden ? 'bg-[#eee8e3] text-[#63483a]' : 'bg-[#e5efdf] text-[#31512c]'}`}>

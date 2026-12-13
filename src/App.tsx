@@ -1,3 +1,4 @@
+import { productCategoryIds } from './utils/productCategories';
 import { orderPicks } from './utils/picksOrder';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, RefreshCw, X } from 'lucide-react';
@@ -134,7 +135,7 @@ export default function App() {
     const normalizedQuery = normalizeVietnamese(searchQuery);
 
     const matched = catalog.products.filter((product) => {
-      if (activeCategoryId !== 'all' && product.category_id !== activeCategoryId) {
+      if (activeCategoryId !== 'all' && !productCategoryIds(product).includes(activeCategoryId)) {
         return false;
       }
       if (activeBrand !== 'all' && product.brand !== activeBrand) {
@@ -147,7 +148,7 @@ export default function App() {
             product.brand,
             product.short_description,
             product.origin,
-            product.category?.name || '',
+            ...catalog.categories.filter(({ category_id }) => productCategoryIds(product).includes(category_id)).map(({ name }) => name),
             ...product.variants.map((v) => v.variant_name),
           ].join(' ')
         );
@@ -175,7 +176,7 @@ export default function App() {
     }
 
     return sorted;
-  }, [catalog.products, activeCategoryId, activeBrand, searchQuery, sortBy]);
+  }, [catalog.products, catalog.categories, activeCategoryId, activeBrand, searchQuery, sortBy]);
 
   const handleScrollToCatalog = () => {
     catalogSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });

@@ -11,6 +11,7 @@ export interface ProductRow {
   name: string;
   brand: string;
   category_id: string;
+  category_ids?: string[];
   collection_ids: string[]; // Comma-separated in Sheets, parsed to array
   short_description: string;
   description: string;
@@ -154,6 +155,7 @@ export type SortOption = 'default' | 'price_asc' | 'price_desc' | 'newest';
 
 export interface ManualProductUpdate {
   category_id?: string;
+  category_ids?: string[];
   name?: string;
   brand?: string;
   short_description?: string;

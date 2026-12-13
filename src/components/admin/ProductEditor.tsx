@@ -1,3 +1,4 @@
+import { productCategoryIds } from '../../utils/productCategories';
 import { VndInput } from './VndInput';
 import { useRef, useState, type FormEvent } from 'react';
 import { ArrowLeft, ArrowRight, ImagePlus, Plus, Trash2, Upload } from 'lucide-react';
@@ -29,6 +30,7 @@ export interface ProductEditorValues {
   name: string;
   brand: string;
   category_id: string;
+  category_ids: string[];
   origin: string;
   badge_text: string;
   sort_order: number;
@@ -83,7 +85,7 @@ export function ProductEditor({ item, categories, collections, priceSettings, de
       is_default: variant.variant_id === defaultId,
     }));
   });
-  const [categoryId, setCategoryId] = useState(update?.category_id ?? product?.category_id ?? defaultCategory ?? '');
+  const [categoryIds, setCategoryIds] = useState(() => product || update ? productCategoryIds(product, update) : defaultCategory ? [defaultCategory] : []);
   const [addingCategory, setAddingCategory] = useState(false);
   const [categoryName, setCategoryName] = useState('');
   const [imageUrl, setImageUrl] = useState('');
@@ -192,7 +194,8 @@ export function ProductEditor({ item, categories, collections, priceSettings, de
     setWorking(true);
     setError('');
     try {
-      setCategoryId(await onAddCategory(categoryName.trim()));
+      const id = await onAddCategory(categoryName.trim());
+      setCategoryIds((current) => [...current, id]);
       setCategoryName('');
       setAddingCategory(false);
     } catch (err) {
@@ -238,7 +241,7 @@ export function ProductEditor({ item, categories, collections, priceSettings, de
     const values = new FormData(event.currentTarget);
     const text = (key: string) => String(values.get(key) ?? '').trim();
     onSave({
-      name: text('name'), brand: text('brand'), category_id: categoryId,
+      name: text('name'), brand: text('brand'), category_id: categoryIds[0] ?? '', category_ids: categoryIds,
       origin: text('origin'), badge_text: text('badge_text'), sort_order: Number(values.get('sort_order')),
       shelf_life: text('shelf_life'), storage_note: text('storage_note'),
       short_description: update?.short_description ?? product?.short_description ?? '', description: text('description'),
@@ -269,13 +272,19 @@ export function ProductEditor({ item, categories, collections, priceSettings, de
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1">
             <div className="flex items-center justify-between gap-2 text-sm font-semibold">
-              <label htmlFor="product-category">Danh mục</label>
+              <span id="product-category-label">Danh mục</span>
               <button type="button" onClick={() => setAddingCategory(!addingCategory)} className="text-xs underline">Tạo danh mục nhanh</button>
             </div>
-            <select id="product-category" className={input} value={categoryId} onChange={(event) => setCategoryId(event.target.value)}>
-              <option value="">Chưa phân loại</option>
-              {categories.map((category) => <option key={category.category_id} value={category.category_id}>{category.name}</option>)}
-            </select>
+            <div role="group" aria-labelledby="product-category-label" className="flex flex-wrap gap-x-4 gap-y-2 py-2 text-sm">
+              {categories.map(({ category_id: id, name }) => (
+                <label key={id} className="flex items-center gap-2">
+                  <input type="checkbox" checked={categoryIds.includes(id)} onChange={(event) => {
+                    const checked = event.target.checked;
+                    setCategoryIds((current) => checked ? [...current, id] : current.filter((value) => value !== id));
+                  }} /> {name}
+                </label>
+              ))}
+            </div>
             {addingCategory && <div className="flex gap-2">
               <input className={input} aria-label="Tên danh mục mới" placeholder="Tên danh mục mới" maxLength={100} value={categoryName}
                 onChange={(event) => setCategoryName(event.target.value)}
