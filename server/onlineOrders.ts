@@ -13,7 +13,7 @@ function json(body: unknown, status = 200) {
   return Response.json(body, { status, headers: { 'Cache-Control': 'no-store, private' } });
 }
 
-async function readBody(request: Request) {
+async function readBody(request: Request, maxBytes = 32768) {
   const reader = request.body?.getReader();
   if (!reader) return null;
   const decoder = new TextDecoder();
@@ -23,7 +23,7 @@ async function readBody(request: Request) {
     const { value, done } = await reader.read();
     if (done) break;
     bytes += value.byteLength;
-    if (bytes > 32768) {
+    if (bytes > maxBytes) {
       await reader.cancel();
       return null;
     }
@@ -194,7 +194,7 @@ export async function manageProcurement(request: Request) {
     const batches: ProcurementBatch[] = [];
     for (let offset = 0; ; offset += 500) {
       const response = await supabaseRequest(batchEndpoint +
-        `?select=id,closed_at,order_ids,lines&order=closed_at.desc,id.desc&limit=500&offset=${offset}`);
+        `?select=id,closed_at,order_ids,lines,item_ids&order=closed_at.desc,id.desc&limit=500&offset=${offset}`);
       if (!response.ok) return json({ error: 'Không tải được lịch sử gom hàng.' }, 503);
       const page = await response.json() as ProcurementBatch[];
       batches.push(...page);
@@ -202,7 +202,7 @@ export async function manageProcurement(request: Request) {
     }
   }
 
-  const body = await readBody(request);
+  const body = await readBody(request, 1024 * 1024);
   const ids: unknown[] = Array.isArray(body?.orderIds) ? body.orderIds : [];
   if (!ids.length || ids.length > 1000 || new Set(ids).size !== ids.length ||
       !ids.every((id): id is string => typeof id === 'string' && code.test(id))) {
@@ -212,6 +212,13 @@ export async function manageProcurement(request: Request) {
   const historical = body?.closedAt !== undefined;
   const closedAt = body?.closedAt;
   const historicalLines = body?.lines;
+  const itemIds = body?.itemIds;
+  const partial = !historical && itemIds !== undefined;
+  if (partial && (!Array.isArray(itemIds) || !itemIds.length || itemIds.length > 20000 ||
+      new Set(itemIds).size !== itemIds.length ||
+      !itemIds.every((id) => typeof id === 'string' && id.length > 0 && id.length <= 200))) {
+    return json({ error: 'Danh sách sản phẩm cần gom không hợp lệ.' }, 400);
+  }
   if (historical && (typeof closedAt !== 'string' || !Number.isFinite(Date.parse(closedAt)) ||
       Date.parse(closedAt) > Date.now() || !Array.isArray(historicalLines) ||
       !historicalLines.length || !historicalLines.every(isHistoricalLine))) {
@@ -226,12 +233,20 @@ export async function manageProcurement(request: Request) {
   const conflict = () => json({ error: 'Danh sách đơn đã thay đổi hoặc có đơn đã được chốt. Vui lòng kiểm tra lại.' }, 409);
   if (rows.length !== ids.length || (!historical && rows.some(({ record }) => record.order_status !== 'confirmed'))) return conflict();
 
-  const response = await supabaseRequest('/rest/v1/rpc/emlee_close_procurement_batch', {
+  const selected = new Set<string>(partial ? itemIds as string[] : []);
+  const batchOrders = rows.map(({ record }) => partial
+    ? { ...record, items: record.items.filter((item) => selected.has(item.order_item_id)) }
+    : record);
+  if (partial && (batchOrders.some((order) => !order.items.length) ||
+      batchOrders.reduce((count, order) => count + order.items.length, 0) !== selected.size)) return conflict();
+
+  const response = await supabaseRequest('/rest/v1/rpc/emlee_close_procurement_selection', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       p_orders: rows.map(({ record, revision }) => ({ order_code: record.order_id, revision })),
-      p_lines: historical ? historicalLines : summarize(rows.map(({ record }) => record)),
+      p_lines: historical ? historicalLines : summarize(batchOrders),
       p_closed_at: historical ? closedAt : null,
+      p_item_ids: partial ? itemIds : null,
     }),
   });
   if (response.status === 409) return conflict();

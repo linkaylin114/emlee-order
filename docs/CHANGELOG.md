@@ -40,6 +40,8 @@
 
 ## Chưa phát hành
 
+- Gom hàng cho phép chọn từng phân loại trong đợt đang gom. Các món chưa chọn vẫn chờ gom ở đợt sau.
+
 
 - Cho phép kéo thả hoặc dùng mũi tên để sắp xếp Emlee’s Picks trong admin.
 

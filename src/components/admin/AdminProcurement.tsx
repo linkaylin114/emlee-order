@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { User } from 'firebase/auth';
-import { summarize, type ProcurementBatch } from '../../utils/procurement';
+import { procurementKey, summarize, type ProcurementBatch } from '../../utils/procurement';
 import type { OrderRecord } from '../../types/order';
 import { formatDateTimeVi } from '../../utils/format';
 
@@ -50,16 +50,23 @@ export function AdminProcurement({ admin, orders, unavailable }: { admin: User; 
     return () => controller.abort();
   }, [loadHistory]);
   const [selection, setSelection] = useState('');
+  const [excluded, setExcluded] = useState<Set<string>>(new Set());
   const [notice, setNotice] = useState('');
-  const syncedOrders = new Set(batches.flatMap((entry) => entry.order_ids));
-  const history = [...batches, ...localHistory.filter((entry) => !entry.order_ids.every((id) => syncedOrders.has(id)))];
-  const closedOrders = new Set(history.flatMap((batch) => batch.order_ids));
-  const confirmed = orders.filter((order) => order.order_status === 'confirmed' && !closedOrders.has(order.order_id));
+  const fullyClosed = new Set(batches.filter((entry) => !entry.item_ids).flatMap((entry) => entry.order_ids));
+  const history = [...batches, ...localHistory.filter((entry) => !entry.order_ids.every((id) => fullyClosed.has(id)))];
+  const closedOrders = new Set(history.filter((entry) => !entry.item_ids).flatMap((entry) => entry.order_ids));
+  const closedItems = new Set(batches.flatMap((entry) => entry.item_ids ?? []));
+  const confirmed = orders.filter((order) => order.order_status === 'confirmed' && !closedOrders.has(order.order_id))
+    .map((order) => ({ ...order, items: order.items.filter((item) => !closedItems.has(item.order_item_id)) }));
+  const selectedOrders = confirmed.map((order) => ({
+    ...order, items: order.items.filter((item) => !excluded.has(procurementKey(item))),
+  })).filter((order) => order.items.length);
   const batch = history.find((entry) => entry.id === selection);
-  const lines = batch?.lines ?? summarize(confirmed);
-  const orderCount = batch?.order_ids.length ?? confirmed.length;
+  const visibleLines = batch?.lines ?? summarize(confirmed);
+  const lines = batch ? visibleLines : visibleLines.filter((line) => !excluded.has(line.key!));
+  const orderCount = batch?.order_ids.length ?? selectedOrders.length;
   const total = lines.reduce((sum, line) => sum + line.quantity, 0);
-  const max = lines[0]?.quantity || 1;
+  const max = visibleLines[0]?.quantity || 1;
 
   async function copyList() {
     const message = ['DANH SÁCH GOM HÀNG', `${orderCount} đơn · ${lines.length} phân loại · ${total} món`, '',
@@ -93,13 +100,14 @@ export function AdminProcurement({ admin, orders, unavailable }: { admin: User; 
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await admin.getIdToken()}` },
         body: JSON.stringify(legacy
           ? { orderIds: legacy.order_ids, closedAt: legacy.closed_at, lines: legacy.lines }
-          : { orderIds: confirmed.map((order) => order.order_id) }),
+          : { orderIds: selectedOrders.map((order) => order.order_id), itemIds: selectedOrders.flatMap((order) => order.items.map((item) => item.order_item_id)) }),
       });
       const data = await response.json() as { batch?: ProcurementBatch; error?: string };
       if (!response.ok || !data.batch) throw new Error(data.error ?? 'Chưa chốt được đợt nhập hàng.');
       const saved = data.batch;
       setBatches((current) => [saved, ...current.filter((entry) => entry.id !== saved.id)]);
       setSelection(saved.id);
+      if (!legacy) setExcluded(new Set());
       setNotice(legacy ? 'Đã đồng bộ đợt gom cũ.' : 'Đã chốt đợt nhập hàng và lưu lên Supabase.');
     } catch (error) {
       setNotice(error instanceof Error ? error.message : 'Chưa chốt được đợt nhập hàng.');
@@ -131,10 +139,37 @@ export function AdminProcurement({ admin, orders, unavailable }: { admin: User; 
         ))}
       </dl>
 
-      {lines.length ? (
+      {!batch && visibleLines.length > 0 && (
+        <div className="mb-4 flex flex-wrap items-center gap-2">
+          <span className="mr-auto text-sm">Đã chọn {lines.length}/{visibleLines.length} phân loại</span>
+          <button type="button" className={button} disabled={saving || lines.length === visibleLines.length}
+            onClick={() => setExcluded(new Set())}>Chọn tất cả</button>
+          <button type="button" className={button} disabled={saving || !lines.length}
+            onClick={() => setExcluded(new Set(visibleLines.map((line) => line.key!)))}>Bỏ chọn tất cả</button>
+        </div>
+      )}
+
+      {visibleLines.length ? (
         <ul className="space-y-4">
-          {lines.map((line, index) => (
-            <li key={index}>
+          {visibleLines.map((line, index) => (
+            <li key={line.key ?? index}>
+              {!batch && (
+                <label className="mb-1 inline-flex items-center gap-2 text-sm">
+                  <input type="checkbox" checked={!excluded.has(line.key!)} disabled={saving}
+                    aria-label={`Gom ${line.name} · ${line.variant}`}
+                    onChange={(event) => {
+                      const key = line.key!;
+                      const checked = event.target.checked;
+                      setExcluded((current) => {
+                        const next = new Set(current);
+                        if (checked) next.delete(key);
+                        else next.add(key);
+                        return next;
+                      });
+                    }} />
+                  Chọn gom
+                </label>
+              )}
               <div className="flex justify-between gap-3">
                 <div><p className="font-semibold">{line.name}</p><p className="text-sm text-[#75594b]">{line.variant}</p></div>
                 <span className="shrink-0 font-bold">×{line.quantity}</span>

@@ -17,6 +17,10 @@
 
 ## Nhật ký bàn giao
 
+### Chọn sản phẩm khi gom hàng
+
+Thêm checkbox theo phân loại và lưu các dòng đơn đã gom trên Supabase. Lịch sử cũ vẫn tính theo toàn đơn. Đã kiểm tra TypeScript và build. Đã chạy migration trên Supabase và deploy Cloudflare Worker version `62d6d5d0-35fc-4f0f-8c87-07b812e1eab5`. Giao diện production cập nhật số phân loại khi bỏ chọn. Kiểm tra Supabase trong transaction bằng đơn mẫu: chốt hai món, chặn gom trùng và chốt món còn lại ở đợt thứ hai. Đã rollback dữ liệu thử.
+
 ### Ảnh hero theo Emlee’s Picks
 
 - Hero dùng ba món đầu theo thứ tự Picks. Dải vàng có chữ lớn hơn, đứng yên và hai sticker ở hai đầu trên màn hình rộng. Đã kiểm tra lint, build và xác minh JS/CSS của Worker `c6761a57-113c-4ba0-99c7-948c072d01e9`.

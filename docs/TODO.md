@@ -7,6 +7,8 @@
 
 ---
 
+- `Hoàn thành` — đã chạy migration và deploy tính năng chọn sản phẩm khi gom. Xem kết quả kiểm tra trong HANDOFF.
+
 - `Hoàn thành` — mục Gom hàng đã được duyệt ở bản local và deploy lên Cloudflare ngày 2026-12-10.
 
 - `Hoàn thành` — đã chạy migration và deploy lịch sử Gom hàng trên Supabase. Xem kiểm tra production trong HANDOFF.
