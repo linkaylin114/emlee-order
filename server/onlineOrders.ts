@@ -244,7 +244,9 @@ export async function manageProcurement(request: Request) {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       p_orders: rows.map(({ record, revision }) => ({ order_code: record.order_id, revision })),
-      p_lines: historical ? historicalLines : summarize(batchOrders),
+      p_lines: historical
+        ? (historicalLines as ProductLine[]).map(({ name, variant, sku, quantity }) => ({ name, variant, sku, quantity }))
+        : summarize(batchOrders),
       p_closed_at: historical ? closedAt : null,
       p_item_ids: partial ? itemIds : null,
     }),

@@ -40,6 +40,8 @@
 
 ## Chưa phát hành
 
+- Lịch sử Gom hàng hiển thị mã đơn và số lượng theo đơn cho từng phân loại.
+
 - Gom hàng cho phép chọn từng phân loại trong đợt đang gom. Các món chưa chọn vẫn chờ gom ở đợt sau.
 
 

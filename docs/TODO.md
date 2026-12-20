@@ -7,6 +7,8 @@
 
 ---
 
+- `Hoàn thành` — đã deploy phần đối chiếu mã đơn trong lịch sử Gom hàng. Xem phạm vi kiểm tra trong HANDOFF.
+
 - `Hoàn thành` — đã chạy migration và deploy tính năng chọn sản phẩm khi gom. Xem kết quả kiểm tra trong HANDOFF.
 
 - `Hoàn thành` — mục Gom hàng đã được duyệt ở bản local và deploy lên Cloudflare ngày 2026-12-10.

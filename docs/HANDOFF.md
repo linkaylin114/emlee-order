@@ -17,6 +17,10 @@
 
 ## Nhật ký bàn giao
 
+### Đối chiếu mã đơn trong lịch sử Gom hàng
+
+Đợt mới lưu mã đơn và số lượng từng phân loại trong snapshot. Đợt cũ đối chiếu từ dữ liệu đơn còn tải được và kiểm tra số lượng. Đã chạy lint, build và bốn kiểm tra đối chiếu bằng dữ liệu mẫu. Đã deploy Worker version `63cca495-2c45-4ef9-81aa-82ffb1f68382`. Admin production tải lịch sử thành công, Supabase có 0 đợt đã chốt tại thời điểm kiểm tra nên chưa đối chiếu được một đợt thật.
+
 ### Chọn sản phẩm khi gom hàng
 
 Thêm checkbox theo phân loại và lưu các dòng đơn đã gom trên Supabase. Lịch sử cũ vẫn tính theo toàn đơn. Đã kiểm tra TypeScript và build. Đã chạy migration trên Supabase và deploy Cloudflare Worker version `62d6d5d0-35fc-4f0f-8c87-07b812e1eab5`. Giao diện production cập nhật số phân loại khi bỏ chọn. Kiểm tra Supabase trong transaction bằng đơn mẫu: chốt hai món, chặn gom trùng và chốt món còn lại ở đợt thứ hai. Đã rollback dữ liệu thử.

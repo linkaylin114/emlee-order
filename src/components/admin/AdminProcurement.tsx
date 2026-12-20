@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { User } from 'firebase/auth';
-import { procurementKey, summarize, type ProcurementBatch } from '../../utils/procurement';
+import { procurementKey, restoreBatchOrders, summarize, type ProcurementBatch } from '../../utils/procurement';
 import type { OrderRecord } from '../../types/order';
 import { formatDateTimeVi } from '../../utils/format';
 
@@ -62,7 +62,7 @@ export function AdminProcurement({ admin, orders, unavailable }: { admin: User; 
     ...order, items: order.items.filter((item) => !excluded.has(procurementKey(item))),
   })).filter((order) => order.items.length);
   const batch = history.find((entry) => entry.id === selection);
-  const visibleLines = batch?.lines ?? summarize(confirmed);
+  const visibleLines = batch ? restoreBatchOrders(batch, orders) : summarize(confirmed);
   const lines = batch ? visibleLines : visibleLines.filter((line) => !excluded.has(line.key!));
   const orderCount = batch?.order_ids.length ?? selectedOrders.length;
   const total = lines.reduce((sum, line) => sum + line.quantity, 0);
@@ -174,6 +174,22 @@ export function AdminProcurement({ admin, orders, unavailable }: { admin: User; 
                 <div><p className="font-semibold">{line.name}</p><p className="text-sm text-[#75594b]">{line.variant}</p></div>
                 <span className="shrink-0 font-bold">×{line.quantity}</span>
               </div>
+              {batch && (
+                <div className="mt-2 text-sm text-[#75594b]">
+                  {line.orders?.length ? (
+                    <>
+                      <p className="font-semibold">Đơn hàng</p>
+                      <ul className="mt-1 flex flex-wrap gap-2">
+                        {line.orders.map((entry) => (
+                          <li key={entry.order_id} className="rounded-md bg-[#f7f1ea] px-2 py-1">
+                            {entry.order_id} · ×{entry.quantity}
+                          </li>
+                        ))}
+                      </ul>
+                    </>
+                  ) : <p>Chưa đủ dữ liệu để đối chiếu mã đơn.</p>}
+                </div>
+              )}
               <div aria-hidden="true" className="mt-2 h-1.5 rounded-full bg-[#f3e8df]">
                 <div className="h-full rounded-full bg-[#638cb5]" style={{ width: `${line.quantity / max * 100}%` }} />
               </div>
