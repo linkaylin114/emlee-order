@@ -1,6 +1,6 @@
 import { summarize, type ProcurementBatch, type ProductLine } from '../src/utils/procurement';
 import { ORDER_STATUS_LIST, PAYMENT_STATUS_LIST, type OrderRecord } from '../src/types/order';
-import type { CatalogPayload } from '../src/types/catalog';
+import type { CartPriceUpdate, CatalogPayload } from '../src/types/catalog';
 import { supabaseRequest } from './supabaseCatalogStorage';
 
 const endpoint = '/rest/v1/emlee_orders';
@@ -69,6 +69,7 @@ export async function submitOnlineOrder(request: Request, loadCatalog: () => Pro
   const orderId = `EML-${now.slice(2, 10).replaceAll('-', '')}-${requestId.replaceAll('-', '').slice(20).toUpperCase()}`;
   const items: OrderRecord['items'] = [];
   const seen = new Set<string>();
+  const priceUpdates: CartPriceUpdate[] = [];
   for (const row of body.items) {
     if (!row || typeof row.productId !== 'string' || typeof row.variantId !== 'string' ||
         !Number.isInteger(row.quantity) || row.quantity < 1 || row.quantity > 99) {
@@ -80,7 +81,9 @@ export async function submitOnlineOrder(request: Request, loadCatalog: () => Pro
     const product = catalog.products.find((entry) => entry.product_id === row.productId && entry.is_active);
     const variant = product?.variants.find((entry) => entry.variant_id === row.variantId && entry.in_stock);
     if (!product || !variant) return json({ error: 'Một món trong giỏ đã hết hàng hoặc thay đổi. Vui lòng kiểm tra lại.' }, 409);
-    if (row.priceVnd !== variant.price_vnd) return json({ error: 'Giá sản phẩm đã thay đổi. Vui lòng làm mới trang và thêm lại sản phẩm.' }, 409);
+    if (row.priceVnd !== variant.price_vnd) {
+      priceUpdates.push({ productId: product.product_id, variantId: variant.variant_id, priceVnd: variant.price_vnd });
+    }
     items.push({
       order_item_id: `${orderId}-I${items.length + 1}`, order_id: orderId, product_id: product.product_id,
       variant_id: variant.variant_id, product_name: product.name, brand: product.brand, variant_name: variant.variant_name,
@@ -88,6 +91,13 @@ export async function submitOnlineOrder(request: Request, loadCatalog: () => Pro
       unit_price_vnd: variant.price_vnd, quantity: row.quantity, line_total_vnd: variant.price_vnd * row.quantity,
     });
   }
+  if (priceUpdates.length) {
+    return json({
+      error: 'Giỏ hàng đã cập nhật giá mới. Bạn xem lại tổng tiền rồi bấm gửi đơn nhé.',
+      priceUpdates,
+    }, 409);
+  }
+
   const subtotal = items.reduce((sum, item) => sum + item.line_total_vnd, 0);
   const order: OrderRecord = {
     order_id: orderId, created_at: now, updated_at: now, customer_name: name, customer_phone: phone,

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { CartItem, CatalogProduct, VariantRow } from '../types/catalog';
+import type { CartItem, CartPriceUpdate, CatalogProduct, VariantRow } from '../types/catalog';
 
 const CART_STORAGE_KEY = 'emlee_order_cart_v1';
 const NOTE_STORAGE_KEY = 'emlee_order_note_v1';
@@ -143,6 +143,22 @@ export function useCart() {
     }
   }, []);
 
+  const updatePrices = useCallback((prices: CartPriceUpdate[]) => {
+    const byProductVariant = new Map(prices.map((price) => [
+      JSON.stringify([price.productId, price.variantId]), price.priceVnd,
+    ]));
+    setItems((current) => {
+      let changed = false;
+      const next = current.map((item) => {
+        const price = byProductVariant.get(JSON.stringify([item.productId, item.variantId]));
+        if (price === undefined || price === item.priceVnd) return item;
+        changed = true;
+        return { ...item, priceVnd: price };
+      });
+      return changed ? next : current;
+    });
+  }, []);
+
   const totalItems = useMemo(
     () => items.reduce((sum, item) => sum + item.quantity, 0),
     [items]
@@ -159,6 +175,7 @@ export function useCart() {
     setCustomerNote,
     addItem,
     updateQuantity,
+    updatePrices,
     removeItem,
     clearCart,
     totalItems,

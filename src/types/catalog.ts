@@ -185,3 +185,5 @@ export interface ProductEditorImage {
   url: string;
   data?: string;
 }
+
+export type CartPriceUpdate = Pick<CartItem, "productId" | "variantId" | "priceVnd">;

@@ -7,7 +7,7 @@ import type { CustomerCheckoutInfo, OrderRecord } from './types/order';
 import { getDemoCatalogPayload } from './data/demoCatalog';
 import { normalizeVietnamese } from './utils/format';
 import { useCart } from './hooks/useCart';
-import { submitOrder } from './hooks/useOrders';
+import { CartPriceChangedError, submitOrder } from './hooks/useOrders';
 import { Header } from './components/Header';
 import { HeroBanner } from './components/HeroBanner';
 import { CatalogToolbar } from './components/CatalogToolbar';
@@ -50,6 +50,7 @@ export default function App() {
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
+  const catalogRequest = useRef(0);
   const pendingOrder = useRef<{ key: string; id: string } | null>(null);
 
   // Storefront catalog state
@@ -79,6 +80,7 @@ export default function App() {
     setCustomerNote,
     addItem,
     updateQuantity,
+    updatePrices,
     removeItem,
     clearCart,
     totalItems,
@@ -99,26 +101,43 @@ export default function App() {
   }, [hasOpenOverlay]);
 
   // Sync catalog with Node.js backend (prepared for Google Sheets in Phase 2)
-  const fetchCatalog = useCallback(async (signal?: AbortSignal) => {
-    setCatalogSyncStatus('loading');
+  const fetchCatalog = useCallback(async (signal?: AbortSignal, background = false) => {
+    const sequence = ++catalogRequest.current;
+    if (!background) setCatalogSyncStatus('loading');
     try {
-      const res = await fetch('/api/catalog', { signal });
+      const res = await fetch('/api/catalog', { signal, cache: 'no-store' });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = (await res.json()) as CatalogPayload | null;
       if (!data || !Array.isArray(data.products)) throw new Error('Invalid catalog');
+      if (signal?.aborted || sequence !== catalogRequest.current) return;
       setCatalog(data);
+      updatePrices(data.products.flatMap((product) => product.variants.map((variant) => ({
+        productId: product.product_id, variantId: variant.variant_id, priceVnd: variant.price_vnd,
+      }))));
       setCatalogSyncStatus('idle');
-    } catch (err) {
-      if (err instanceof DOMException && err.name === 'AbortError') return;
-      setCatalogSyncStatus('error');
+    } catch {
+      if (signal?.aborted || sequence !== catalogRequest.current) return;
+      setCatalogSyncStatus((current) => background && current === 'idle' ? current : 'error');
     }
-  }, []);
+  }, [updatePrices]);
 
   useEffect(() => {
     const controller = new AbortController();
     fetchCatalog(controller.signal);
     return () => controller.abort();
   }, [fetchCatalog]);
+
+  useEffect(() => {
+    if (!isCartOpen) return;
+    const refresh = () => void fetchCatalog(undefined, true);
+    refresh();
+    const timer = window.setInterval(refresh, 30000);
+    window.addEventListener('focus', refresh);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', refresh);
+    };
+  }, [isCartOpen, fetchCatalog]);
 
   const availableBrands = useMemo(() => {
     const unique = new Set<string>();
@@ -198,9 +217,22 @@ export default function App() {
 
   const handleSubmitOrder = async (customer: CustomerCheckoutInfo) => {
     if (!items.length) throw new Error('Giỏ hàng đang trống.');
-    const key = JSON.stringify({ items, customer });
+    const key = JSON.stringify({
+      items: items.map(({ productId, variantId, quantity }) => ({ productId, variantId, quantity })),
+      customer,
+    });
     if (pendingOrder.current?.key !== key) pendingOrder.current = { key, id: crypto.randomUUID() };
-    const created = await submitOrder(items, customer, pendingOrder.current.id);
+    let created: OrderRecord;
+    try {
+      created = await submitOrder(items, customer, pendingOrder.current.id);
+    } catch (error) {
+      if (error instanceof CartPriceChangedError) {
+        catalogRequest.current++;
+        updatePrices(error.updates);
+        void fetchCatalog(undefined, true);
+      }
+      throw error;
+    }
     pendingOrder.current = null;
     clearCart({ silent: true });
     setIsCartOpen(false);

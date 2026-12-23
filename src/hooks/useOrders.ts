@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
-import type { CartItem } from '../types/catalog';
+import type { CartItem, CartPriceUpdate } from '../types/catalog';
 import type { CustomerCheckoutInfo, OrderRecord, OrderStatus, PaymentStatus } from '../types/order';
 
 export interface OrderUpdatePatch {
@@ -8,6 +8,12 @@ export interface OrderUpdatePatch {
   payment_status?: PaymentStatus;
   shipping_fee_vnd?: number;
   admin_note?: string;
+}
+
+export class CartPriceChangedError extends Error {
+  constructor(message: string, readonly updates: CartPriceUpdate[]) {
+    super(message);
+  }
 }
 
 export async function submitOrder(items: CartItem[], customer: CustomerCheckoutInfo, requestId: string) {
@@ -18,7 +24,10 @@ export async function submitOrder(items: CartItem[], customer: CustomerCheckoutI
       items: items.map(({ productId, variantId, quantity, priceVnd }) => ({ productId, variantId, quantity, priceVnd })),
     }),
   });
-  const data = await response.json() as { error?: string; order?: OrderRecord };
+  const data = await response.json() as { error?: string; order?: OrderRecord; priceUpdates?: CartPriceUpdate[] };
+  if (response.status === 409 && data.priceUpdates?.length) {
+    throw new CartPriceChangedError(data.error ?? 'Giỏ hàng đã cập nhật giá mới.', data.priceUpdates);
+  }
   if (!response.ok || !data.order) throw new Error(data.error ?? 'Chưa gửi được đơn. Vui lòng thử lại.');
   return data.order;
 }

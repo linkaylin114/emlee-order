@@ -17,6 +17,10 @@
 
 ## Nhật ký bàn giao
 
+### Đồng bộ giá giỏ hàng
+
+Giỏ lấy giá mới theo mã sản phẩm và phân loại. Checkout báo giá mới qua 409 để khách xem lại trước khi gửi lại. Đã deploy Worker version `51ae0919-a085-4277-a276-34ee4326bda1`. Lint và build đạt. Trên trình duyệt với API và đơn mẫu local, thay đơn giá 120.000đ thành 130.000đ khi giỏ có hai món, tổng đổi từ 240.000đ thành 260.000đ, gửi lại thành công.
+
 ### Đối chiếu mã đơn trong lịch sử Gom hàng
 
 Đợt mới lưu mã đơn và số lượng từng phân loại trong snapshot. Đợt cũ đối chiếu từ dữ liệu đơn còn tải được và kiểm tra số lượng. Đã chạy lint, build và bốn kiểm tra đối chiếu bằng dữ liệu mẫu. Đã deploy Worker version `63cca495-2c45-4ef9-81aa-82ffb1f68382`. Admin production tải lịch sử thành công, Supabase có 0 đợt đã chốt tại thời điểm kiểm tra nên chưa đối chiếu được một đợt thật.

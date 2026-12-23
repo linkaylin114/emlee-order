@@ -73,6 +73,23 @@ export function CartDrawer({
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
   const sendingRef = useRef(false);
+  const previousItems = useRef(items);
+  const [priceNotice, setPriceNotice] = useState(false);
+
+  useEffect(() => {
+    const oldPrices = new Map(previousItems.current.map((item) => [
+      JSON.stringify([item.productId, item.variantId]), item.priceVnd,
+    ]));
+    previousItems.current = items;
+    if (!isOpen || !items.length) {
+      setPriceNotice(false);
+      return;
+    }
+    if (items.some((item) => {
+      const oldPrice = oldPrices.get(JSON.stringify([item.productId, item.variantId]));
+      return oldPrice !== undefined && oldPrice !== item.priceVnd;
+    })) setPriceNotice(true);
+  }, [items, isOpen]);
 
   const formRef = useRef<HTMLDivElement | null>(null);
   const nameInputRef = useRef<HTMLInputElement | null>(null);
@@ -567,6 +584,7 @@ export function CartDrawer({
               )}
             </div>
 
+            {priceNotice && !submitError && <p role="status" className="text-xs font-semibold text-[#902E25]">Giỏ hàng đã cập nhật giá mới. Bạn xem lại tổng tiền trước khi gửi đơn nha.</p>}
             {submitError && <p role="alert" className="text-xs font-semibold text-[#B42318]">{submitError}</p>}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <button
